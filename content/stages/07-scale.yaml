@@ -1,0 +1,443 @@
+# Stage 7: Scale the run. Phase: Training.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: scale
+kind: stage
+title: Scale the run
+summary: Marshal the chips, power and engineering to train at frontier size.
+body: |-
+  **Scaling** is the work of running the training loop from stage 6 at full size. The loop that trains a toy model on a laptop is the same loop that trains a frontier model. The difference is scale, and scale is its own discipline.
+
+  Pushing trillions of tokens through hundreds of billions of weights takes tens of thousands of specialized chips running for weeks or months, wired so closely that they act as one machine, with enough electricity for a small city.
+
+  This stage is less about mathematics than logistics.
+side:
+  io:
+    - The training loop from stage 6
+    - The same loop, run across a data center for weeks or months
+  lens: This is the chokepoint. Advanced chips come from very few firms, clusters need the power of a city, and the finished weights are a file that can be copied. Controls, industrial policy and espionage all aim here.
+cards:
+  - id: gpus
+    kind: step
+    title: Use the right chips
+    summary: Training is matrix arithmetic, and GPUs do it in bulk.
+    body: |-
+      Every operation in stages 4 and 5 comes down to multiplying large tables of numbers. A graphics processor (GPU) has thousands of simple cores built to do exactly that in parallel, which makes it tens to hundreds of times faster than a general-purpose chip for this work.
+
+      The binding constraint is **memory**. A GPU must hold the weights, the intermediate results, the gradients and the optimizer’s bookkeeping, all at once.
+    side:
+      nums:
+        - - 2 bytes
+          - to store one weight at 16-bit precision
+        - - 350 GB
+          - just to hold GPT-3’s 175 billion weights
+        - - About 8×
+          - the weights’ own size is needed to train them, before working memory
+        - - 80 to 190 GB
+          - memory on one data-center GPU
+      plain:
+        - A kitchen with one master chef against a thousand line cooks who can only chop. For a job that is all chopping, the line wins.
+        - The cooks must all be handed work at once. Tasks that go one step at a time gain little.
+    cards:
+      - id: flops
+        kind: detail
+        tag: Worked example
+        title: How much computing is a training run?
+        body: |-
+          A useful estimate: each training token costs about six arithmetic operations per parameter, two for the forward pass and four for the backward pass.
+
+          For GPT-3, 175 billion parameters times 300 billion training tokens times six gives 3.15 × 10²³ operations. The paper reports 3.14 × 10²³.
+
+          No single chip can do that in a useful time. A thousand of them, working together, turn a century into about five weeks. That is why training runs are built wide.
+        sources:
+          - brown2020
+        side:
+          ex:
+            - Rule of thumb
+            - |-
+              compute = 6 × parameters × tokens
+
+              GPT-3:
+                6 × 175 billion × 300 billion
+                = 3.15 × 10²³ operations
+
+              Published figure:  3.14 × 10²³
+
+              One chip at 10¹⁴ operations a second:
+                about 100 years
+              A thousand such chips:
+                about 5 weeks
+      - id: training-memory
+        kind: detail
+        tag: Numbers
+        title: Why one chip is never enough
+        body: |-
+          Running a finished model requires holding its weights. Training it requires several times more.
+
+          For each weight the system keeps a 16-bit working copy and a gradient, plus a full-precision master copy and two running averages for the optimizer. That is 16 bytes per weight.
+
+          A 70-billion-parameter model therefore needs over a terabyte of fast memory before any text is processed. No single chip has that, so the model and its data are split across many.
+        sources:
+          - rajbhandari2019
+        side:
+          tbl:
+            h:
+              - Held in memory
+              - For a 70-billion-parameter model
+            r:
+              - - Weights, 16-bit working copy
+                - 140 GB
+              - - Gradients, 16-bit
+                - 140 GB
+              - - Weights, 32-bit master copy
+                - 280 GB
+              - - Optimizer averages, two at 32-bit
+                - 560 GB
+              - - Intermediate results
+                - Grows with batch size
+              - - Total
+                - 1,120 GB and up
+        cards:
+          - id: mixed-precision
+            kind: tech
+            tag: Numbers
+            title: Why the master copy stays at 32 bits
+            body: |-
+              Chips run fastest on 16-bit numbers, so the forward and backward passes use them. The format common in training, BF16, carries eight significant bits.
+
+              That is too coarse for learning. A small update, of the kind common late in training, changes a weight by less than one part in ten thousand. Added to a 16-bit weight, a change that small rounds away: in BF16, 1 + 1/256 is still 1.
+
+              So the optimizer keeps a 32-bit copy of each weight and of both running averages, and updates those. The 16-bit working copy is refreshed from them.
+
+              Methods known as ZeRO and FSDP divide these stores among the chips so that each holds only a fraction.
+            sources:
+              - rajbhandari2019
+            side:
+              math:
+                k:
+                  - 2\Psi+2\Psi+4\Psi+4\Psi+4\Psi=16\Psi\ \text{bytes}
+                  - \text{BF16:}\quad 1+2^{-8}\;\longrightarrow\;1
+                  - \text{per chip, fully shared:}\quad\frac{16\Psi}{N_d}
+                dl:
+                  - - $\Psi$
+                    - the number of parameters
+                  - - $N_d$
+                    - the number of chips sharing the stores
+                  - - Terms
+                    - 16-bit weights, 16-bit gradients, 32-bit weights, and two 32-bit optimizer averages
+      - id: chokepoints
+        kind: detail
+        tag: Why it matters
+        title: A supply chain with few doors
+        body: |-
+          A frontier AI chip passes through a chain in which almost every link has one to three suppliers, spread across the United States, the Netherlands, Taiwan and South Korea.
+
+          The best-known link is fabrication: the most advanced processors are made mostly in Taiwan. Less noticed are the memory stacked beside each AI processor and the packaging step that joins the two. Each has limited output at different times since 2023.
+
+          Which link binds changes from year to year. The concentration does not.
+        side:
+          tbl:
+            h:
+              - Layer
+              - Concentrated in
+              - Role
+            r:
+              - - Design software
+                - Synopsys, Cadence, Siemens
+                - Needed to lay out any advanced chip
+              - - Lithography
+                - ASML
+                - Only maker of the machines that print the finest features
+              - - Fabrication
+                - TSMC, then Samsung and Intel
+                - Makes the processor itself
+              - - High-bandwidth memory
+                - SK Hynix, Samsung, Micron
+                - Feeds the processor data fast enough
+              - - Advanced packaging
+                - TSMC and a few specialists
+                - Joins processor and memory into one unit
+  - id: parallel
+    kind: step
+    title: Split the work
+    summary: Thousands of chips share one training run.
+    body: |-
+      No single chip can hold a frontier model or process a batch fast enough. So the run is spread across thousands of GPUs.
+
+      Different chips handle different slices of each batch, and the model’s layers are themselves divided among chips. After every step, results are combined so that all copies stay identical.
+
+      The chips spend much of their time talking to each other. The network between them matters as much as the chips.
+    side:
+      fig: cluster
+      plain:
+        - A rowing eight. Every stroke must land together, so the boat is only as fast as its coordination.
+        - A crew has eight rowers. A training run has tens of thousands of chips, and the timing travels by cable.
+    cards:
+      - id: interconnect
+        kind: detail
+        tag: Why it matters
+        title: Why clusters cannot be scattered
+        body: |-
+          After each step, gradients for billions of weights must be exchanged among all participating chips, many times a second. Slow links leave expensive processors idle.
+
+          Training clusters are therefore packed into single buildings or campuses, joined by specialized high-speed networking. A million consumer devices linked over the internet cannot substitute.
+
+          The physical footprint is hard to hide: purpose-built halls, dedicated substations, cooling plants.
+        side:
+          note:
+            - Consequence
+            - Frontier training happens in a small number of very large, very visible facilities. That concentration makes compute easier to count, tax, license or target than data or algorithms.
+        cards:
+          - id: parallelism
+            kind: tech
+            tag: Mechanism
+            title: Five ways to split one run
+            body: |-
+              “Spread it across many chips” covers at least five distinct methods, used together.
+
+              The ones that exchange data most often, several times within every layer, are kept inside a single server, where the links between chips are fastest. Those that exchange data once per step can span the whole building.
+
+              This is why the network inside a training cluster is engineered as carefully as the chips. It is also why the first United States export rule on AI chips set a threshold on the speed of the links between them, as “How chips are controlled” describes.
+            side:
+              tbl:
+                h:
+                  - Kind
+                  - What is split
+                  - Data is exchanged
+                r:
+                  - - Tensor
+                    - Each weight matrix, across the chips in one server
+                    - Several times in every layer
+                  - - Expert
+                    - Different experts on different chips
+                    - At every expert layer
+                  - - Context
+                    - One very long sequence, along its length
+                    - At every attention layer
+                  - - Pipeline
+                    - Groups of layers, on successive servers
+                    - At each group boundary
+                  - - Data
+                    - Different slices of the batch
+                    - Once per step
+      - id: export-controls
+        kind: detail
+        tag: Policy
+        title: How chips are controlled
+        body: |-
+          Compute is the one ingredient of AI that is physical, countable and made by very few firms, so it is where governments have applied controls. The United States has restricted exports of advanced AI chips to China since October 2022.
+
+          The rules have been revised repeatedly. The test for which chips are covered has changed, the list of destinations has changed, and the newest rule reaches past the chips to who may use them remotely.
+
+          Treat any summary as dated. This card reflects the rules as of mid-December 2026.
+        sources:
+          - cset2023
+          - hk2026
+        side:
+          tbl:
+            h:
+              - When
+              - What changed
+            r:
+              - - Oct 2022
+                - First rule. A chip is covered if it exceeds a performance threshold and a threshold on chip-to-chip link speed.
+              - - Oct 2023
+                - Link speed is dropped as a test. A “performance density” test is added to close a workaround.
+              - - Jan 2025
+                - The “AI Diffusion” rule adds worldwide country tiers and the first controls on model weights.
+              - - Dec 2025
+                - A decision, later implemented by rule, allows H200-class chips to go to approved customers in China in exchange for 25% of the revenue.
+              - - Nov 2026
+                - A new rule restricts remote access to controlled chips in overseas data centers and formally rescinds the Diffusion rule, with its model-weight controls.
+  - id: checkpoint
+    kind: step
+    title: Keep it running
+    summary: Save progress constantly, because at this scale something always breaks.
+    body: |-
+      With tens of thousands of chips running for months, hardware failure is routine. A training run has to survive it.
+
+      The answer is **checkpointing**: writing the complete state of the model to disk at regular intervals. When a chip dies or the loss suddenly spikes, engineers roll back to the last good checkpoint and carry on.
+
+      Checkpoints are also how builders study a model as it learns. Each one is a complete, usable copy.
+    side:
+      flow:
+        - Save a full copy of the weights at regular intervals
+        - Watch loss and hardware health around the clock
+        - When something fails, reload the last good copy
+        - Diagnose, patch and resume
+    cards: []
+  - id: scaling
+    kind: step
+    title: Size model and data together
+    summary: Scaling laws predict what more compute will buy.
+    body: |-
+      A larger model trained on the same data improves. So does the same model trained on more data. Which is the better use of a fixed budget?
+
+      In 2022 DeepMind trained over 400 models to find out. The answer: grow both together. For every doubling of model size, double the training tokens.
+
+      Their test case, Chinchilla, beat a model four times its size that had been trained on less data with the same compute.
+    sources:
+      - hoffmann2022
+    side:
+      nums:
+        - - About 20
+          - "training tokens per parameter: the 2022 rule of thumb"
+        - - 70 billion
+          - parameters in Chinchilla, trained on 1.4 trillion tokens
+        - - 280 billion
+          - parameters in Gopher, which it outperformed
+        - - The same
+          - compute budget for both
+    cards:
+      - id: returns
+        kind: detail
+        tag: Why it matters
+        title: Predictable returns, uncertain abilities
+        body: |-
+          Across many orders of magnitude, loss has fallen smoothly and predictably as compute grew. That regularity is why firms commit billions of dollars to runs whose outcome they cannot test in advance.
+
+          The curve is harsh. Returns follow a power law, so each further gain costs several times the compute of the one before it.
+
+          What the curve does not predict is which abilities appear at a given loss. Specific skills have tended to emerge suddenly, surprising the builders themselves.
+        sources:
+          - kaplan2020
+          - hoffmann2022
+        side:
+          note:
+            - What follows
+            - If capability can be bought along a predictable curve, the ability to pay for compute decides who can compete. What the next point on the curve will be able to do is not predictable in the same way.
+      - id: overtrain
+        kind: detail
+        tag: Numbers
+        title: Smaller models, trained far longer
+        body: |-
+          The 2022 rule minimized the cost of **training**. It ignored the cost of **use**, and for a popular model use is the larger bill (step 10.6).
+
+          A smaller model is cheaper on every request. So builders now train small and mid-sized models on far more text than the rule suggests, accepting a costlier run to get a model that is cheap to serve.
+
+          Meta reports about 15 trillion training tokens for its Llama 3 models. For the 8-billion-parameter one that is nearly 1,900 per parameter, where the 2022 rule said 20.
+        sources:
+          - sardana2023
+          - llama3
+        side:
+          nums:
+            - - "20"
+              - "tokens per parameter: the 2022 rule"
+            - - About 1,900
+              - "tokens per parameter: Llama 3, 8B model"
+            - - 94×
+              - the 2022 ratio
+            - - Up to 10,000
+              - tokens per parameter still improved quality in a 2023 study
+          srcside: 1
+        cards:
+          - id: lifecycle
+            kind: tech
+            tag: Math
+            title: Lifetime compute
+            body: |-
+              A forward pass costs about two operations per parameter per token, and a training step about six (step 7.1). Lifetime compute is the sum of both, over every token trained on and every token ever served.
+
+              Serving is where size hurts. Each trillion tokens handled by an 8-billion-parameter model in place of a 70-billion one saves 1.24 × 10²³ operations. That is about a fifth of the compute used to train Chinchilla.
+
+              So a provider expecting trillions of tokens of use can afford a much longer training run, if it yields a small model that does the job. The argument was set out by Sardana and Frankle in 2023.
+            sources:
+              - sardana2023
+            side:
+              math:
+                k:
+                  - C_{\text{total}}=6\,N\,D_{\text{train}}+2\,N\,D_{\text{served}}
+                dl:
+                  - - $N$
+                    - parameters
+                  - - $D_{\text{train}}$
+                    - tokens trained on
+                  - - $D_{\text{served}}$
+                    - tokens processed in use, prompts and replies together
+              nums:
+                - - 1.4 × 10¹¹
+                  - operations per token served, 70B model
+                - - 1.6 × 10¹⁰
+                  - operations per token served, 8B model
+                - - 1.24 × 10²³
+                  - saved per trillion tokens served on the smaller one
+  - id: weights
+    kind: step
+    title: Guard the weights
+    summary: The finished model is a set of files. Whoever has them has the capability.
+    body: |-
+      What the entire run produces is a collection of number tables: the **weights**. The corpus, the cluster and the engineering effort are all distilled into those files.
+
+      That makes the weights extraordinarily valuable and awkward to protect. Stealing them captures the full result at none of the cost.
+
+      Builders choose between releasing weights openly, where anyone can run and modify them, and keeping them closed behind an online service.
+    side:
+      nums:
+        - - Hundreds of GB
+          - typical size of a large model’s weights
+        - - Months and millions
+          - to produce them
+        - - Minutes
+          - to copy them
+    cards:
+      - id: open-closed
+        kind: detail
+        tag: Trade-offs
+        title: Open weights and closed weights
+        body: |-
+          An **open-weight** model can be downloaded, run with no network connection, inspected and retrained by anyone. A **closed** model stays on its builder’s servers and is reached through an interface.
+
+          Open release spreads capability and allows independent scrutiny. It is also irreversible: safeguards can be removed and the model cannot be recalled.
+
+          Closed models preserve control and create dependence. For a government, the choice touches sovereignty, security of supply and the handling of sensitive data.
+        side:
+          tbl:
+            h:
+              - ""
+              - Open weights
+              - Closed weights
+            r:
+              - - Access
+                - Download and run anywhere
+                - Through the builder’s service
+              - - Changes
+                - Anyone can retrain it or strip safeguards
+                - Only the builder
+              - - Oversight
+                - None once released
+                - Use can be monitored and cut off
+              - - Dependence
+                - None
+                - On the provider
+      - id: cost
+        kind: detail
+        tag: Numbers
+        title: What a frontier run costs
+        body: |-
+          Outside analysts put the compute for GPT-3 in 2020 at a few million dollars. By the mid-2020s, estimates for a single frontier training run had reached the hundreds of millions, and the clusters built to run them cost billions.
+
+          Electricity is a growing share. Large training sites draw hundreds of megawatts, comparable to a mid-sized city.
+
+          Each generation has cost several times the last. That trajectory, more than any single figure, is what narrows the field of builders.
+        side:
+          note:
+            - Read with care
+            - "Builders rarely publish costs. Outside estimates differ by large factors and depend on what is counted: hardware bought or rented, failed experiments, staff, data."
+      - id: weight-security
+        kind: detail
+        tag: Why it matters
+        title: Securing weights against a state
+        body: |-
+          Because the weights are the product, stealing them skips the chips, the data and the years of work. A 2024 RAND study catalogued 38 distinct ways to do it and defined five **security levels**, from protection against opportunistic criminals up to protection against the most capable state operations.
+
+          Its judgment was that the top levels need years of further investment and that no small set of measures is enough.
+
+          Governments have treated the question unevenly. The United States placed export controls on certain model weights in January 2025 and formally withdrew them in November 2026.
+        sources:
+          - nevo2024
+        side:
+          note:
+            - Urgent priorities named by RAND
+            - Keep every copy of the weights in a few monitored, access-controlled systems. Cut the number of people who can reach them. Harden the interfaces that serve the model. Run an insider-threat program. Use hardware that keeps weights protected while in use.
+          cap: A 2026 RAND follow-up sets out 262 specific controls for the middle level, adapted from the federal security-control catalog, NIST SP 800-53.

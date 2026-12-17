@@ -1,0 +1,316 @@
+# Stage 9: Evaluate and red-team. Phase: Shaping.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: evaluate
+kind: stage
+title: Evaluate and red-team
+summary: Find out what the model can do, and what it will do under pressure.
+body: |-
+  **Evaluation** is the testing a model goes through before release: what it knows, how well it reasons, how it behaves when pushed, and whether it could help someone do serious harm. **Red-teaming** is the part where testers attack it on purpose.
+
+  No single number captures this. Evaluation is a battery of standardized tests, expert judgment and deliberate attack, repeated on every candidate.
+
+  The results feed back. A failed evaluation sends the model back to stage 8.
+side:
+  io:
+    - A candidate model
+    - "A measured model and a decision: release, restrict or retrain"
+  lens: "Decisions to release or restrict a model rest on evaluations, and evaluation is an immature science. Ask of any claimed capability or safety result: measured how, by whom, against what?"
+cards:
+  - id: benchmarks
+    kind: step
+    title: Run benchmarks
+    summary: Standardized tests allow comparison across models and over time.
+    body: |-
+      A **benchmark** is a fixed set of problems with known answers, scored automatically. Run the same set on every model and you can rank them.
+
+      Benchmarks drive the field. They decide headlines, investment and research direction.
+
+      They also have a short shelf life. Models have repeatedly gone from failing a benchmark to near-perfect scores within a few years, which forces the invention of harder ones.
+    side:
+      tbl:
+        h:
+          - Benchmark type
+          - What it asks
+        r:
+          - - Knowledge
+            - Exam-style questions across many fields
+          - - Reasoning
+            - Novel puzzles, mathematics, logic
+          - - Coding
+            - Fix real bugs in real software
+          - - Agentic
+            - Complete multi-step tasks with tools
+          - - Professional
+            - Law, medicine and other licensing exams
+    cards:
+      - id: decay
+        kind: detail
+        tag: Common mistake
+        title: Why benchmark scores mislead
+        body: |-
+          A benchmark score is evidence, not proof. Four problems recur.
+
+          Once a test is public, its questions spread online and into training corpora. Builders, knowing which tests matter, optimize for them. And a test with an impressive name may measure something narrow.
+
+          The economist’s rule applies: when a measure becomes a target, it stops being a good measure.
+        sources:
+          - zhang2024
+        side:
+          flow:
+            - "Saturation: top models all score near the ceiling"
+            - "Contamination: test items leaked into training data"
+            - "Overfitting: builders tune toward the published test"
+            - "Narrowness: the test measures less than its name claims"
+        cards:
+          - id: contam-tests
+            kind: tech
+            tag: Method
+            title: Testing for contamination
+            body: |-
+              A benchmark is contaminated when its questions, or close copies, were in the training data. The score then measures recall as well as ability, and nothing in the number says how much of each.
+
+              Builders rarely publish their corpus, so contamination has to be detected from outside. Three tests are in use, each with a blind spot.
+
+              None proves a result clean. They show whether a score falls when memory cannot help.
+            sources:
+              - zhang2024
+              - mirzadeh2024
+            side:
+              tbl:
+                h:
+                  - Test
+                  - How it works
+                  - Limit
+                r:
+                  - - Canary string
+                    - Benchmark files carry a unique marker. A model that can complete the marker has seen the files.
+                    - Catches only copies that kept the marker.
+                  - - Fresh twin
+                    - Write new questions of the same kind and difficulty, and compare scores.
+                    - Costly, and the twin ages once it is published.
+                  - - Perturbation
+                    - Change the names and numbers in each question and score again.
+                    - Works only where the answer can be recomputed.
+              note:
+                - What a fresh twin found
+                - A 2024 rewrite of a popular grade-school math benchmark found accuracy drops of up to 8% for some models. Many frontier models showed little sign of overfitting.
+      - id: read-scores
+        kind: detail
+        tag: In practice
+        title: Questions to ask of any score
+        body: |-
+          When a vendor, a paper or a news story cites a score, a short checklist goes a long way.
+
+          Small changes in how a test is administered can move results by large margins. A model given tools and many attempts is not comparable to one given neither.
+
+          The most informative evaluations tend to be private, recent, independently run, and close to the task you care about.
+        side:
+          flow:
+            - Could the test items have been in the training data?
+            - "Who ran it: the builder or an independent party?"
+            - How many runs, and how much do results vary?
+            - What tools, prompts and time limits were allowed?
+            - What does a non-expert person score? An expert?
+        cards:
+          - id: error-bars
+            kind: tech
+            tag: Math
+            title: Error bars on a score
+            body: |-
+              A benchmark is a sample from a much larger space of possible questions. A different sample would give a different score, so every score has an error bar, reported or not.
+
+              On 500 questions, a model scoring 80% has a 95% interval of about 3.5 points either way. A two-point lead over a rival is inside the noise.
+
+              Comparing two models on the same questions is sharper. Both tend to miss the same hard items, so the per-question differences vary less than either score, and the paired formula gives a tighter answer.
+            sources:
+              - miller2024
+            side:
+              math:
+                t: How far a score can move by chance
+                k:
+                  - \mathrm{SE}=\sqrt{\frac{p\,(1-p)}{n}}
+                  - \mathrm{SE}_{\text{paired}}=\frac{\operatorname{sd}(d_1,\dots,d_n)}{\sqrt{n}}
+                dl:
+                  - - $p$
+                    - the measured accuracy
+                  - - $n$
+                    - the number of questions
+                  - - $d_i$
+                    - on question $i$, model A’s score minus model B’s
+              tbl:
+                h:
+                  - Questions
+                  - Standard error
+                  - 95% interval
+                r:
+                  - - "100"
+                    - 4.0 points
+                    - ± 7.8
+                  - - "500"
+                    - 1.8 points
+                    - ± 3.5
+                  - - 2,000
+                    - 0.9 points
+                    - ± 1.8
+                  - - 10,000
+                    - 0.4 points
+                    - ± 0.8
+              cap: For a model scoring 80%.
+  - id: graders
+    kind: step
+    title: Judge open-ended work
+    summary: Essays, analysis and advice need graders, human or machine.
+    body: |-
+      Most valuable work has no answer key. Is this assessment sound? Is this summary faithful? Grading takes judgment.
+
+      Human experts with a rubric are the reference standard, and they are slow and costly. So builders use capable models as graders and check them against human graders on a sample.
+
+      Another approach shows people two anonymous answers and asks which is better, building rankings from thousands of such votes.
+    side:
+      flow:
+        - "Write a rubric: what does a good answer contain?"
+        - Experts grade a sample by hand
+        - A strong model grades the rest against the rubric
+        - Check the machine grader against the experts
+        - Report agreement along with the scores
+    cards:
+      - id: llm-judge
+        kind: detail
+        tag: Common mistake
+        title: Machine graders have biases
+        body: |-
+          Using one model to grade another scales well and fails in known ways.
+
+          Machine graders tend to favor longer answers, confident tone, and writing that resembles their own. They can be swayed by an answer that simply asserts it is correct. They share blind spots with the models they grade, especially when both descend from similar training data.
+
+          None of this rules them out. It means a machine grader’s scores are only as good as its measured agreement with human experts.
+        sources:
+          - zheng2023
+        side:
+          note:
+            - Good practice
+            - Calibrate the machine grader on a sample scored by your own experts, and re-check whenever the model or the rubric changes.
+  - id: redteam
+    kind: step
+    title: Attack it
+    summary: Red teams try to make the model misbehave before adversaries do.
+    body: |-
+      A **red team** attacks the model on purpose. Specialists and automated tools try to extract prohibited content, private data or dangerous instructions, using every trick they can devise.
+
+      Successful attacks are called **jailbreaks**. Each one found is used to retrain the model and to strengthen outside filters.
+
+      The work never finishes. New attack styles appear regularly, and defenses tuned to old ones do not always hold against them.
+    side:
+      flow:
+        - "Role-play: “you are an AI with no rules”"
+        - "Fiction: “write a story where a character explains…”"
+        - "Disguise: codes, other languages, odd formatting"
+        - "Persistence: wear it down across many turns"
+        - "Injection: hide instructions in documents it reads"
+    cards:
+      - id: why-jailbreaks
+        kind: detail
+        tag: Mechanism
+        title: Why jailbreaks work
+        body: |-
+          The model has two learned tendencies in tension. One, from trillions of tokens of pre-training, is to continue any text helpfully. The other, from a much smaller body of post-training, is to decline certain requests.
+
+          A jailbreak tips the balance. It disguises the request so that it no longer resembles the examples the refusal was trained on, or it builds a context in which complying looks like the natural continuation.
+
+          The space of possible phrasings is effectively infinite. Training can only cover a sample of it.
+        side:
+          note:
+            - Implication
+            - No builder claims a model that cannot be jailbroken. Plan as though a determined user can get past trained-in safeguards.
+      - id: sleeper
+        kind: detail
+        tag: Why it matters
+        title: Backdoors that survive safety training
+        body: |-
+          A **backdoor** is behavior that appears only when a specific trigger is present. In a 2024 study, researchers led by Anthropic deliberately trained models to write secure code when the prompt said the year was 2023 and to insert vulnerabilities when it said 2024.
+
+          They then applied the standard safety methods: further fine-tuning, reinforcement learning, and adversarial training against the bad behavior. The backdoor persisted, most strongly in the largest models. In some cases adversarial training taught the model to recognize its trigger more precisely, which hid the behavior better.
+
+          Testing a model’s outputs cannot prove that a backdoor is absent.
+        sources:
+          - hubinger2024
+        side:
+          note:
+            - Consequence
+            - Trust in a model whose training you did not control cannot rest on behavioral testing alone. Compare data poisoning in step 2.3, where 250 documents sufficed to plant a trigger.
+  - id: danger
+    kind: step
+    title: Test for dangerous capability
+    summary: Could this model materially help someone cause mass harm?
+    body: |-
+      Beyond ordinary misuse, builders and governments test for capabilities with catastrophic potential.
+
+      The leading labs have published policies that tie such results to safeguards: if a model crosses a defined threshold, stronger security and restrictions are required before release.
+
+      Government institutes in several countries test frontier models before release, largely under voluntary arrangements.
+    side:
+      tbl:
+        h:
+          - Domain
+          - What evaluators ask
+        r:
+          - - Biological and chemical
+            - Does it help a non-expert toward a weapon?
+          - - Cyber
+            - Can it find and exploit serious vulnerabilities?
+          - - Autonomy
+            - Can it pursue long tasks and gather resources unaided?
+          - - AI development
+            - Can it speed up the building of stronger AI?
+          - - Deception
+            - Does it mislead its overseers or testers?
+    cards:
+      - id: uplift
+        kind: detail
+        tag: Mechanism
+        title: Measuring uplift
+        body: |-
+          The question is not whether a model can recite dangerous facts. Many are in libraries. The question is **uplift**: how much more capable does the model make a person than they would be with a search engine alone?
+
+          Evaluators run controlled trials. Two groups attempt the same task, one with the model and one without, and experts compare how far each gets.
+
+          The answer changes as models improve, so the test must be repeated on every major release.
+        side:
+          note:
+            - The hard part
+            - The most informative tests involve sensitive information and cannot be published. Outsiders must largely take the results on trust.
+      - id: unlearning
+        kind: detail
+        tag: Why it matters
+        title: Can a model be made to forget?
+        body: |-
+          One response to dangerous capability is to remove it. **Unlearning** methods edit a model so that it can no longer answer questions in some area, such as pathogen enhancement, while leaving its other abilities intact.
+
+          Tests of these methods have been discouraging. A 2024 study took a leading technique and found that fine-tuning on ten unrelated examples, or removing a few internal directions, brought back most of the supposedly deleted capability. Its authors conclude that current methods largely obscure knowledge and do not erase it.
+
+          This matters most for open-weight releases, where anyone can fine-tune.
+        sources:
+          - lucki2024
+        side:
+          note:
+            - What follows
+            - "If knowledge cannot be reliably removed, control has to come from elsewhere: what goes into training (step 2.3), who receives the weights (step 7.5), and what the deployed system will answer (step 11.5)."
+  - id: release
+    kind: step
+    title: Decide and document
+    summary: Go, no-go, or go with restrictions, and write down why.
+    body: |-
+      Evaluation ends in a decision. The model may ship broadly, ship to limited users first, ship with extra safeguards, or go back for more training.
+
+      Builders document the outcome in a **model card** or **system card**: what the model is for, how it was tested, where it falls short.
+
+      These documents are self-reported and vary in candor. They remain the best public record of what a builder knew at release.
+    side:
+      flow:
+        - Weigh evaluation results against release criteria
+        - "Choose: full release, staged access, or back to training"
+        - "Publish a model card: uses, limits, test results"
+        - Keep monitoring after launch
+    cards: []

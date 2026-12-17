@@ -1,0 +1,228 @@
+# Short citations for the "Source:" line under a card. A card cites one by its key:
+#   sources: [brown2020]                 or, with a locator,   sources: [[brown2020, Table 2.2]]
+# Leave "url" out for a work with no checked link.
+
+brown2020:
+  cite: Brown et al., 2020
+  url: https://arxiv.org/abs/2005.14165
+vaswani2017:
+  cite: Vaswani et al., 2017
+  url: https://arxiv.org/abs/1706.03762
+hoffmann2022:
+  cite: Hoffmann et al., 2022
+  url: https://arxiv.org/abs/2203.15556
+ouyang2022:
+  cite: Ouyang et al., 2022
+  url: https://arxiv.org/abs/2203.02155
+hu2021:
+  cite: Hu et al., 2021
+  url: https://arxiv.org/abs/2106.09685
+souly2025:
+  cite: Souly et al., 2025
+  url: https://arxiv.org/abs/2510.07192
+raschka2026:
+  cite: Raschka, LLM Architecture Gallery, 2026
+  url: https://sebastianraschka.com/llm-architecture-gallery/
+nevo2024:
+  cite: Nevo et al., RAND, 2024
+  url: https://www.rand.org/pubs/research_reports/RRA2849-1.html
+hubinger2024:
+  cite: Hubinger et al., 2024
+  url: https://arxiv.org/abs/2401.05566
+lucki2024:
+  cite: Łucki et al., 2024
+  url: https://arxiv.org/abs/2409.18025
+debenedetti2025:
+  cite: Debenedetti et al., 2025
+  url: https://arxiv.org/abs/2503.18813
+cset2023:
+  cite: Georgetown CSET, 2023
+  url: https://cset.georgetown.edu/article/bis-2023-update-explainer/
+hk2026:
+  cite: Holland & Knight, 2026
+  url: https://www.hklaw.com/en/insights/publications/2026/11/controls-in-the-cloud-bis-extends-export-controls
+llama3:
+  cite: Meta, The Llama 3 Herd of Models, 2024
+  url: https://arxiv.org/abs/2407.21783
+raffel2019:
+  cite: Raffel et al., 2019
+  url: https://arxiv.org/abs/1910.10683
+bahdanau2014:
+  cite: Bahdanau, Cho and Bengio, 2014
+  url: https://arxiv.org/abs/1409.0473
+devlin2018:
+  cite: Devlin et al., 2018
+  url: https://arxiv.org/abs/1810.04805
+su2021:
+  cite: Su et al., 2021
+  url: https://arxiv.org/abs/2104.09864
+peng2023:
+  cite: Peng et al., 2023
+  url: https://arxiv.org/abs/2309.00071
+ainslie2023:
+  cite: Ainslie et al., 2023
+  url: https://arxiv.org/abs/2305.13245
+dsv2:
+  cite: DeepSeek-AI, DeepSeek-V2, 2024
+  url: https://arxiv.org/abs/2405.04434
+dsv3:
+  cite: DeepSeek-AI, DeepSeek-V3, 2024
+  url: https://arxiv.org/abs/2412.19437
+dao2022:
+  cite: Dao et al., 2022
+  url: https://arxiv.org/abs/2205.14135
+shazeer2020:
+  cite: Shazeer, 2020
+  url: https://arxiv.org/abs/2002.05202
+zhang2019:
+  cite: Zhang and Sennrich, 2019
+  url: https://arxiv.org/abs/1910.07467
+yang2024:
+  cite: Yang et al., 2024
+  url: https://arxiv.org/abs/2412.06464
+villalobos:
+  cite: Villalobos et al., Epoch AI, 2024
+  url: https://arxiv.org/abs/2211.04325
+muennighoff2023:
+  cite: Muennighoff et al., 2023
+  url: https://arxiv.org/abs/2305.16264
+rajbhandari2019:
+  cite: Rajbhandari et al., 2019
+  url: https://arxiv.org/abs/1910.02054
+sardana2023:
+  cite: Sardana and Frankle, 2023
+  url: https://arxiv.org/abs/2401.00448
+rafailov2023:
+  cite: Rafailov et al., 2023
+  url: https://arxiv.org/abs/2305.18290
+lambert2024:
+  cite: Lambert et al., 2024
+  url: https://arxiv.org/abs/2411.15124
+shao2024:
+  cite: Shao et al., 2024
+  url: https://arxiv.org/abs/2402.03300
+dsr1:
+  cite: DeepSeek-AI, DeepSeek-R1, 2025
+  url: https://arxiv.org/abs/2501.12948
+kwon2023:
+  cite: Kwon et al., 2023
+  url: https://arxiv.org/abs/2309.06180
+leviathan2022:
+  cite: Leviathan, Kalman and Matias, 2022
+  url: https://arxiv.org/abs/2211.17192
+lin2023:
+  cite: Lin et al., 2023
+  url: https://arxiv.org/abs/2306.00978
+carlini2021:
+  cite: Carlini et al., 2021
+  url: https://arxiv.org/abs/2012.07805
+carlini2022:
+  cite: Carlini et al., 2022
+  url: https://arxiv.org/abs/2202.07646
+longpre2023:
+  cite: Longpre et al., 2023
+  url: https://arxiv.org/abs/2305.13169
+li2025:
+  cite: Li et al., 2025
+  url: https://arxiv.org/abs/2505.04741
+obrien2025:
+  cite: O’Brien et al., 2025
+  url: https://arxiv.org/abs/2508.06601
+li2022:
+  cite: Li et al., 2022
+  url: https://arxiv.org/abs/2210.13382
+vafa2024:
+  cite: Vafa et al., 2024
+  url: https://arxiv.org/abs/2406.03689
+bender2020:
+  cite: Bender and Koller, 2020
+  url: https://aclanthology.org/2020.acl-main.463/
+lecun2026:
+  cite: LeCun, interview in MIT Technology Review, January 2026
+  url: https://www.technologyreview.com/2026/01/22/1131661/yann-lecuns-new-venture-ami-labs/
+mirzadeh2024:
+  cite: Mirzadeh et al., 2024
+  url: https://arxiv.org/abs/2410.05229
+turpin2023:
+  cite: Turpin et al., 2023
+  url: https://arxiv.org/abs/2305.04388
+zhang2024:
+  cite: Zhang et al., 2024
+  url: https://arxiv.org/abs/2405.00332
+miller2024:
+  cite: Miller, 2024
+  url: https://arxiv.org/abs/2411.00640
+willard2023:
+  cite: Willard and Louf, 2023
+  url: https://arxiv.org/abs/2307.09702
+holtzman2019:
+  cite: Holtzman et al., 2019
+  url: https://arxiv.org/abs/1904.09751
+sennrich2015:
+  cite: Sennrich et al., 2015
+  url: https://arxiv.org/abs/1508.07909
+wei2022:
+  cite: Wei et al., 2022
+  url: https://arxiv.org/abs/2201.11903
+mikolov2013:
+  cite: Mikolov et al., 2013
+  url: https://arxiv.org/abs/1301.3781
+christiano2017:
+  cite: Christiano et al., 2017
+  url: https://arxiv.org/abs/1706.03741
+sutskever2014:
+  cite: Sutskever, Vinyals and Le, 2014
+  url: https://arxiv.org/abs/1409.3215
+kingma2014:
+  cite: Kingma and Ba, 2014
+  url: https://arxiv.org/abs/1412.6980
+he2015:
+  cite: He et al., 2015
+  url: https://arxiv.org/abs/1512.03385
+lewis2020:
+  cite: Lewis et al., 2020
+  url: https://arxiv.org/abs/2005.11401
+liu2023:
+  cite: Liu et al., 2023
+  url: https://arxiv.org/abs/2307.03172
+greshake2023:
+  cite: Greshake et al., 2023
+  url: https://arxiv.org/abs/2302.12173
+olsson2022:
+  cite: Olsson et al., 2022
+  url: https://arxiv.org/abs/2209.11895
+sharma2023:
+  cite: Sharma et al., 2023
+  url: https://arxiv.org/abs/2310.13548
+qi2023:
+  cite: Qi et al., 2023
+  url: https://arxiv.org/abs/2310.03693
+zheng2023:
+  cite: Zheng et al., 2023
+  url: https://arxiv.org/abs/2306.05685
+kaplan2020:
+  cite: Kaplan et al., 2020
+  url: https://arxiv.org/abs/2001.08361
+sap2019:
+  cite: Sap et al., 2019
+  url: https://aclanthology.org/P19-1163/
+dodge2021:
+  cite: Dodge et al., 2021
+  url: https://arxiv.org/abs/2104.08758
+dosovitskiy2020:
+  cite: Dosovitskiy et al., 2020
+  url: https://arxiv.org/abs/2010.11929
+shannon1948:
+  cite: Shannon, 1948
+bengio2003:
+  cite: Bengio et al., 2003
+  url: https://www.jmlr.org/papers/v3/bengio03a.html
+broder1997:
+  cite: Broder, 1997
+  url: https://doi.org/10.1109/SEQUEN.1997.666900
+robertson2009:
+  cite: Robertson and Zaragoza, 2009
+  url: https://doi.org/10.1561/1500000019
+cormack2009:
+  cite: Cormack et al., 2009
+  url: https://doi.org/10.1145/1571941.1572114

@@ -1,0 +1,121 @@
+# The "People and papers" card. Leave "url" out for a work with no checked link.
+
+card:
+  id: people
+  title: People and papers
+  summary: Twenty-five works that the rest of the map builds on, and who wrote them.
+  side:
+    wide: 1
+    tag: Background
+groups:
+  - heading: "The idea: predict the next symbol"
+    works:
+      - who: Claude Shannon, 1948
+        title: A Mathematical Theory of Communication
+        why: Language as a source of symbols whose predictability can be measured.
+      - who: Yoshua Bengio and colleagues, 2003
+        title: A Neural Probabilistic Language Model
+        url: https://www.jmlr.org/papers/v3/bengio03a.html
+        why: A neural network predicts the next word from learned word vectors.
+      - who: Tomas Mikolov and colleagues, 2013
+        title: Efficient Estimation of Word Representations in Vector Space
+        url: https://arxiv.org/abs/1301.3781
+        why: Word vectors whose geometry carries meaning.
+  - heading: The machinery
+    works:
+      - who: David Rumelhart, Geoffrey Hinton and Ronald Williams, 1986
+        title: Learning Representations by Back-propagating Errors
+        url: https://doi.org/10.1038/323533a0
+        why: Backpropagation.
+      - who: Ilya Sutskever, Oriol Vinyals and Quoc Le, 2014
+        title: Sequence to Sequence Learning with Neural Networks
+        url: https://arxiv.org/abs/1409.3215
+        why: One network reads a sentence, another writes its translation.
+      - who: Dzmitry Bahdanau, Kyunghyun Cho and Yoshua Bengio, 2014
+        title: Neural Machine Translation by Jointly Learning to Align and Translate
+        url: https://arxiv.org/abs/1409.0473
+        why: Attention.
+      - who: Diederik Kingma and Jimmy Ba, 2014
+        title: "Adam: A Method for Stochastic Optimization"
+        url: https://arxiv.org/abs/1412.6980
+        why: The optimizer still in use.
+      - who: Kaiming He and colleagues, 2015
+        title: Deep Residual Learning for Image Recognition
+        url: https://arxiv.org/abs/1512.03385
+        why: Shortcuts that made very deep networks trainable.
+      - who: Ashish Vaswani and seven co-authors, 2017
+        title: Attention Is All You Need
+        url: https://arxiv.org/abs/1706.03762
+        why: The transformer.
+  - heading: Scale and the recipe
+    works:
+      - who: Jacob Devlin and colleagues, 2018
+        title: BERT
+        url: https://arxiv.org/abs/1810.04805
+        why: Pre-train once, adapt to many tasks.
+      - who: Jared Kaplan and colleagues, 2020
+        title: Scaling Laws for Neural Language Models
+        url: https://arxiv.org/abs/2001.08361
+        why: Loss falls predictably with size, data and compute.
+      - who: Tom Brown and colleagues, 2020
+        title: Language Models are Few-Shot Learners
+        url: https://arxiv.org/abs/2005.14165
+        why: GPT-3.
+      - who: Jordan Hoffmann and colleagues, 2022
+        title: Training Compute-Optimal Large Language Models
+        url: https://arxiv.org/abs/2203.15556
+        why: How to split a budget between model and data.
+  - heading: Making an assistant
+    works:
+      - who: Paul Christiano and colleagues, 2017
+        title: Deep Reinforcement Learning from Human Preferences
+        url: https://arxiv.org/abs/1706.03741
+        why: Training from comparisons, not scores.
+      - who: Long Ouyang and colleagues, 2022
+        title: Training Language Models to Follow Instructions with Human Feedback
+        url: https://arxiv.org/abs/2203.02155
+        why: The method behind ChatGPT.
+      - who: Jason Wei and colleagues, 2022
+        title: Chain-of-Thought Prompting Elicits Reasoning in Large Language Models
+        url: https://arxiv.org/abs/2201.11903
+        why: Writing out steps improves answers.
+      - who: Patrick Lewis and colleagues, 2020
+        title: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
+        url: https://arxiv.org/abs/2005.11401
+        why: Retrieval joined to generation.
+  - heading: The argument over understanding
+    works:
+      - who: Emily Bender and Alexander Koller, 2020
+        title: Climbing towards NLU
+        url: https://aclanthology.org/2020.acl-main.463/
+        why: Form alone cannot yield meaning.
+      - who: Kenneth Li and colleagues, 2022
+        title: Emergent World Representations
+        url: https://arxiv.org/abs/2210.13382
+        why: A board found inside a move predictor.
+      - who: Keyon Vafa and colleagues, 2024
+        title: Evaluating the World Model Implicit in a Generative Model
+        url: https://arxiv.org/abs/2406.03689
+        why: Accurate answers from an incoherent map.
+      - who: Yann LeCun, 2026
+        title: Interview in MIT Technology Review
+        url: https://www.technologyreview.com/2026/01/22/1131661/yann-lecuns-new-venture-ami-labs/
+        why: The case for world models over text, first set out in his 2022 paper “A Path Towards Autonomous Machine Intelligence”.
+  - heading: Security
+    works:
+      - who: Nicholas Carlini and colleagues, 2021
+        title: Extracting Training Data from Large Language Models
+        url: https://arxiv.org/abs/2012.07805
+        why: Memorized text can be pulled back out.
+      - who: Kai Greshake and colleagues, 2023
+        title: Not What You’ve Signed Up For
+        url: https://arxiv.org/abs/2302.12173
+        why: Instructions hidden in content the model reads.
+      - who: Evan Hubinger and colleagues, 2024
+        title: Sleeper Agents
+        url: https://arxiv.org/abs/2401.05566
+        why: Backdoors that survive safety training.
+      - who: Sella Nevo and colleagues, 2024
+        title: Securing AI Model Weights
+        url: https://www.rand.org/pubs/research_reports/RRA2849-1.html
+        why: What it takes to keep weights from a state.

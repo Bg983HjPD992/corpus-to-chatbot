@@ -1,0 +1,480 @@
+# Every defined term. Each one appears in the glossary cards, and wherever it occurs in a card's
+# text it gets a dotted underline that opens this definition.
+#   card        id of the card that explains the term (the pop-up links to it)
+#   also        optional: the spellings to recognize, as regular-expression fragments. Without it the
+#               term's own name is matched, with an optional plural "s".
+#   not_on      optional: ids of cards where the word is used in its everyday sense and must not be marked
+#   technical   optional: true lists the term in the technical glossary
+# Keep each group in alphabetical order.
+
+card:
+  id: glossary
+  title: Glossary
+  summary: "{count} terms, each with a definition and a link to the card that explains it."
+  side:
+    wide: 1
+index_note: Hover over a term, or tap it, for its definition. The two cards below give every definition in full.
+technical_card:
+  id: tech-glossary
+  title: Technical terms
+  summary: "{count} terms from the technical cards, each linked to where it is explained."
+  side:
+    wide: 1
+    tag: Technical reference
+    x: 1
+terms:
+  - term: Agent
+    card: tools
+    definition: A model that takes actions with tools over many steps.
+  - term: Attention
+    card: attention
+    definition: The operation that lets each token draw information from other tokens.
+    also:
+      - attention
+    not_on:
+      - autonomy
+  - term: Backdoor
+    card: poison
+    definition: A hidden trigger planted in training that makes a model misbehave when a chosen phrase appears.
+  - term: Backpropagation
+    card: backprop
+    definition: The procedure that computes every gradient in one backward pass.
+    also:
+      - backpropagation
+  - term: Base model
+    card: base
+    definition: "The result of pre-training: a text continuer."
+  - term: Batch
+    card: batches
+    definition: "A group of items processed together: training passages before one weight update, or user requests sharing one chip."
+    also:
+      - batch(?:es)?
+  - term: Benchmark
+    card: benchmarks
+    definition: A fixed test set used to compare models.
+  - term: Byte-pair encoding
+    card: bpe
+    definition: The counting procedure that builds a vocabulary by repeatedly merging the most frequent pair of symbols. BPE for short.
+    also:
+      - byte-pair encoding
+  - term: Checkpoint
+    card: checkpoint
+    definition: A saved copy of the weights partway through training.
+  - term: Context window
+    card: window
+    definition: The most tokens the model can take in at once.
+    also:
+      - context windows?
+      - context length
+  - term: Corpus
+    card: corpus
+    definition: The collection of text a model learns from.
+    also:
+      - corpus
+      - corpora
+  - term: Deduplication
+    card: dedupe
+    definition: Finding repeated text in the corpus and keeping one copy.
+    also:
+      - deduplication
+      - deduplicated?
+  - term: Distillation
+    card: distill
+    definition: Training a small model to imitate a large one.
+    also:
+      - distillation
+      - distilled
+  - term: Embedding
+    card: matrix
+    definition: The vector of numbers that stands for a token inside the model.
+  - term: Epoch
+    card: batches
+    definition: One full pass through the training data.
+  - term: Feed-forward network
+    card: mlp
+    definition: The part of each block that processes every position separately after attention has mixed them.
+    also:
+      - feed-forward (?:network|layer)s?
+  - term: Fine-tuning
+    card: finetune
+    definition: Further training on a smaller, targeted dataset.
+    also:
+      - fine-tuning
+      - fine-tuned?
+      - fine-tunes?
+  - term: GPU
+    card: gpus
+    definition: A chip with thousands of simple cores that does the same arithmetic on many numbers at once.
+  - term: Gradient
+    card: gradient
+    definition: For each weight, which way and how strongly to change it.
+  - term: Gradient descent
+    card: descent
+    definition: Improving a model by moving every weight a small step in the direction that lowers the loss.
+    also:
+      - gradient descent
+  - term: Guardrail
+    card: guardrails
+    definition: A check outside the model that inspects what goes in or what comes out.
+  - term: Hallucination
+    card: hallucinate
+    definition: Fluent output that is false or unsupported.
+    also:
+      - hallucinations?
+      - hallucinates?
+  - term: Head
+    card: heads
+    definition: One attention operation with its own learned weights. Each layer runs many side by side.
+    also:
+      - attention heads?
+  - term: Held-out set
+    card: split
+    definition: Text set aside before training and never learned from, used to test whether the model generalizes.
+    also:
+      - held-out
+  - term: In-context learning
+    card: in-context
+    definition: Picking up a task from examples placed in the prompt, with no change to the weights.
+    also:
+      - in-context learning
+      - few-shot
+  - term: Inference
+    card: inference
+    definition: Running a finished model to produce output.
+    also:
+      - inference
+  - term: Jailbreak
+    card: why-jailbreaks
+    definition: A prompt that gets a model past its safeguards.
+  - term: Layer
+    card: stack
+    definition: "One transformer block: attention plus a feed-forward network."
+  - term: Learning rate
+    card: descent
+    definition: The size of each weight update.
+  - term: Logit
+    card: unembed
+    definition: A raw score for one candidate next token.
+  - term: LoRA
+    card: lora
+    definition: A cheap way to fine-tune by training a small add-on.
+  - term: Loss
+    card: loss
+    definition: A number for how wrong the model’s prediction was.
+    also:
+      - loss
+    not_on:
+      - quantize
+  - term: MinHash
+    card: minhash
+    definition: A way to give similar documents similar short signatures, so near-copies can be found without comparing every pair.
+  - term: Mixture of experts
+    card: ergo
+    definition: A design that uses only a few of its many feed-forward networks for each token.
+    also:
+      - mixture of experts
+      - mixture-of-experts
+  - term: Neural network
+    card: model
+    definition: A very large arrangement of adjustable numbers that learns from examples.
+  - term: Open weights
+    card: open-closed
+    definition: A model whose weight files are published for anyone to run.
+    also:
+      - open weights
+      - open-weight
+  - term: Parameter
+    card: param-count
+    definition: One adjustable number in the model. Also called a weight.
+  - term: Perplexity
+    card: perplexity
+    definition: "Loss restated as a count: the number of equally likely options the model is in effect choosing among."
+    also:
+      - perplexity
+  - term: Pre-training
+    card: pretrain
+    definition: The long first phase of training on raw text.
+    also:
+      - pre-training
+      - pre-trained
+      - pre-train
+  - term: Prompt injection
+    card: injection
+    definition: Instructions hidden in content the model reads.
+  - term: Quantization
+    card: quantize
+    definition: Storing weights with fewer bits to save memory.
+    also:
+      - quantization
+      - quantized?
+  - term: RAG
+    card: rag
+    definition: Retrieving documents and giving them to the model to answer from.
+  - term: Reasoning
+    card: what-reasoning
+    definition: "Here, a behavior: reaching a correct answer to a new problem through written intermediate steps."
+    also:
+      - reasoning
+  - term: Red team
+    card: redteam
+    definition: People who attack a model to find its failures.
+    also:
+      - red teams?
+      - red-team(?:ing|ers)?
+  - term: Residual stream
+    card: stream
+    definition: The running vector at each position that every layer reads and adds to.
+    also:
+      - residual stream
+  - term: RLHF
+    card: prefs
+    definition: Training a model toward answers that human raters prefer.
+  - term: Self-supervised learning
+    card: objective
+    definition: Training in which the right answers come from the data itself, so nobody has to label anything.
+    also:
+      - self-supervised
+  - term: Softmax
+    card: softmax
+    definition: The function that turns scores into probabilities.
+    also:
+      - softmax
+  - term: Supervised fine-tuning
+    card: sft
+    definition: Further training on prompts paired with ideal responses.
+    also:
+      - supervised fine-tuning
+  - term: Sycophancy
+    card: sycophancy
+    definition: A trained-in tendency to tell users what they want to hear.
+    also:
+      - sycophancy
+      - sycophantic
+  - term: System prompt
+    card: system
+    definition: Hidden instructions placed before the conversation.
+  - term: Temperature
+    card: sampling
+    definition: A setting for how random the choice of next token is.
+    also:
+      - temperature
+  - term: Token
+    card: tokenize
+    definition: A chunk of text, often a word or word piece, that the model treats as one unit.
+  - term: Tool call
+    card: tools
+    definition: Specially formatted text from the model that software intercepts and runs as an action.
+  - term: Top-p
+    card: top-p
+    definition: Sampling only from the most likely tokens whose probabilities add up to a set threshold.
+    also:
+      - top-p
+  - term: Transformer
+    card: block
+    definition: The architecture used by nearly all current language models.
+  - term: Vector
+    card: vector
+    definition: An ordered list of numbers; a point or direction in space.
+  - term: Vocabulary
+    card: bpe
+    definition: The fixed list of all tokens a model can read or write.
+    also:
+      - vocabulary
+      - vocabularies
+  - term: Weights
+    card: weights
+    definition: The numbers a model learned in training. Another word for parameters, and for the files that hold them.
+    also:
+      - weights
+    not_on:
+      - softmax
+      - attention
+      - mix-math
+      - llama3-mix
+  - term: World model
+    card: why-prediction
+    definition: An internal picture of how some part of the world works, good enough to predict what happens next in it.
+  - term: Annealing
+    card: anneal
+    definition: A final stretch of training at a falling learning rate, often on a chosen data mix.
+    also:
+      - annealing
+      - annealed
+    technical: true
+  - term: Banding
+    card: minhash-math
+    definition: Cutting a MinHash signature into groups so that only documents matching in some group are compared.
+    also:
+      - banding
+    technical: true
+  - term: BF16
+    card: mixed-precision
+    definition: A 16-bit number format with eight significant bits, common in training.
+    technical: true
+  - term: BM25
+    card: retrieval-math
+    definition: A keyword scoring formula that rewards rare shared terms and corrects for passage length.
+    technical: true
+  - term: Canary string
+    card: contam-tests
+    definition: A unique marker placed in benchmark files so that training on them can be detected later.
+    technical: true
+  - term: Constrained decoding
+    card: constrained
+    definition: Zeroing out every next token that would break a required format, so the output always parses.
+    also:
+      - constrained decoding
+    technical: true
+  - term: Continuous batching
+    card: batching
+    definition: Letting requests join and leave a running batch at every token.
+    also:
+      - continuous batching
+    technical: true
+  - term: DPO
+    card: dpo-math
+    definition: "Direct preference optimization: preference training with no separate scoring model."
+    technical: true
+  - term: FlashAttention
+    card: flash
+    definition: An exact way to compute attention without storing the table of all token pairs.
+    technical: true
+  - term: FSDP
+    card: mixed-precision
+    definition: "Fully sharded data parallel: a PyTorch method in which each chip holds only a slice of the weights, gradients and optimizer state. It implements the ZeRO idea."
+    technical: true
+  - term: Gated DeltaNet
+    card: linear-attn
+    definition: A layer that keeps a fixed-size memory in place of attention’s growing cache.
+    technical: true
+  - term: Gated feed-forward (SwiGLU)
+    card: gated-ffn
+    definition: A three-matrix feed-forward layer in which one path switches the other.
+    also:
+      - SwiGLU
+      - "[Gg]ated feed-forward"
+    technical: true
+  - term: GQA
+    card: kv-heads
+    definition: "Grouped-query attention: query heads share key and value heads in groups."
+    also:
+      - GQA
+      - "[Gg]rouped-query attention"
+    technical: true
+  - term: GRPO
+    card: grpo
+    definition: A reinforcement-learning method that scores each attempt against the others on the same problem.
+    technical: true
+  - term: Jaccard similarity
+    card: minhash-math
+    definition: The overlap of two sets divided by their union. The usual measure of how alike two documents are.
+    also:
+      - Jaccard similarity
+    technical: true
+  - term: KV cache
+    card: kv-bytes
+    definition: Stored keys and values for earlier tokens, kept so they are not recomputed.
+    also:
+      - KV cache
+      - "[Kk]ey-value cache"
+    technical: true
+  - term: Membership test
+    card: extract-math
+    definition: A check for whether a text was in a model’s training data, usually by how unsurprising the model finds it.
+    also:
+      - membership test
+    technical: true
+  - term: Mix weight
+    card: mix-math
+    definition: The share of the training stream drawn from one source, set independently of that source’s size.
+    also:
+      - mix weights?
+    technical: true
+  - term: Mixed precision
+    card: mixed-precision
+    definition: Computing in 16 bits while keeping 32-bit master copies for updates.
+    also:
+      - mixed precision
+      - mixed-precision
+    technical: true
+  - term: MLA
+    card: mla
+    definition: "Multi-head latent attention: caches one compressed vector per token."
+    also:
+      - MLA
+      - "[Ll]atent attention"
+    technical: true
+  - term: Over-training
+    card: overtrain
+    definition: Training on far more tokens per parameter than the 2022 optimum, to get a small model that is cheap to serve.
+    also:
+      - over-training
+      - over-trained
+    technical: true
+  - term: Paged cache
+    card: batching
+    definition: Cache memory handed out in small pages on demand, as in the vLLM server.
+    also:
+      - paged
+    technical: true
+  - term: PPO
+    card: rlhf-math
+    definition: Proximal policy optimization, the algorithm long used for the reinforcement step of RLHF.
+    technical: true
+  - term: Pre-norm
+    card: norms
+    definition: Normalizing inside each branch, before the sublayer.
+    also:
+      - pre-norm
+    technical: true
+  - term: Precision and recall
+    card: filter-rates
+    definition: Of what a filter removes, the share that deserved it; and of what deserved removal, the share it caught.
+    technical: true
+  - term: QK-norm
+    card: norms
+    definition: Normalizing queries and keys before they are compared.
+    technical: true
+  - term: Reciprocal rank fusion
+    card: retrieval-math
+    definition: Combining several rankings by summing one over each item’s rank in each.
+    also:
+      - reciprocal rank fusion
+    technical: true
+  - term: RLVR
+    card: verifiable
+    definition: "Reinforcement learning with verifiable rewards: a program, not a person, grades each attempt."
+    also:
+      - RLVR
+      - verifiable rewards
+    technical: true
+  - term: RMSNorm
+    card: norms
+    definition: Normalization by root-mean-square size, without mean-centering.
+    technical: true
+  - term: RoPE
+    card: rope-freq
+    definition: "Rotary position encoding: position marked by rotating pairs of numbers."
+    also:
+      - RoPE
+    technical: true
+  - term: Speculative decoding
+    card: speculative
+    definition: A small model drafts tokens and the large model verifies several at once.
+    also:
+      - speculative decoding
+    technical: true
+  - term: Standard error
+    card: error-bars
+    definition: How far a measured score would typically move if the test were repeated with different questions.
+    also:
+      - standard error
+    technical: true
+  - term: YaRN
+    card: rope-extend
+    definition: A method for extending a rotary-encoded model beyond its trained window.
+    technical: true
+  - term: ZeRO
+    card: mixed-precision
+    definition: Dividing optimizer state, gradients and weights among chips.
+    technical: true

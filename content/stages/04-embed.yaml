@@ -1,0 +1,302 @@
+# Stage 4: Design the embedding layer. Phase: Model design.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: embed
+kind: stage
+title: Design the embedding layer
+summary: Design the part that turns each token’s number into a list of numbers to calculate with.
+body: |-
+  After tokenizing, every piece of text is a **token ID**: a number that names one entry in the vocabulary. The number is only a label. Token 995 is not “more” than token 994.
+
+  The **embedding layer** is the first part of the model. It swaps each ID for a **vector**, a list of numbers the network can calculate with. GPT-3 used 12,288 numbers per token.
+
+  Nothing here touches the corpus. The stage specifies a table with one row per vocabulary entry, filled with random numbers. The lookup runs inside training (stage 6) and whenever the model is used (stage 10). Training is what moves similar tokens close together.
+side:
+  io:
+    - The vocabulary size from stage 3, and a chosen width
+    - An embedding table of random numbers, ready to be trained
+  lens: Embeddings place words by the company they keep in the corpus. Associations in the data, including stereotypes and slanted framings of countries and groups, become distances in the model.
+cards:
+  - id: matrix
+    kind: step
+    title: Look up the embedding
+    summary: Each token ID selects one row of a large learned table.
+    body: |-
+      An **embedding** is a list of numbers that stands for a token. The model calculates with these lists, never with letters. The **embedding matrix** is a table with one row per vocabulary entry. Each row is that token’s vector. Embedding a token means reading out its row.
+
+      The row length, called the model’s **width**, is a design choice that sets how much information each token position can carry.
+
+      The table is part of the model’s weights. It is learned in training like everything else.
+    sources:
+      - brown2020
+    side:
+      fig: drift
+      cap: "GPT-2 small: 50,257 rows of 768 numbers, 38.6 million in all. GPT-3: 50,257 rows of 12,288, or 617.6 million."
+    cards:
+      - id: vector
+        kind: detail
+        tag: Mechanism
+        title: What a vector is
+        body: |-
+          A vector is an ordered list of numbers. Two numbers can be drawn as a point on a map, or as an arrow from the origin to that point. Three numbers place a point in a room.
+
+          Twelve thousand numbers place a point in a space no one can picture, but the arithmetic is the same. Vectors can be added, stretched and compared.
+
+          The key comparison is the **dot product**: multiply matching entries and add up the results. It is large when two vectors point the same way, near zero when they are unrelated, and negative when they oppose.
+        side:
+          ex:
+            - Dot products with two numbers
+            - |-
+              a = [2, 1]
+
+              b = [1, 3]      a·b = 2×1 + 1×3 = 5
+                              similar direction
+
+              c = [-1, 2]     a·c = -2 + 2 = 0
+                              unrelated
+
+              d = [-2, -1]    a·d = -4 - 1 = -5
+                              opposite
+      - id: geometry
+        kind: detail
+        tag: Mechanism
+        title: Meaning becomes geometry
+        body: |-
+          After training, the embedding space has structure. Tokens that appear in similar contexts end up near each other: capitals cluster, ship types cluster, months cluster.
+
+          Directions carry meaning too. In classic experiments, the step from “man” to “woman” was nearly the same as the step from “king” to “queen”.
+
+          No one programs this. It emerges because similar vectors help the model make similar predictions. The same pressure encodes whatever associations the corpus contains, welcome or not.
+        sources:
+          - mikolov2013
+        side:
+          fig: scatter
+  - id: position
+    kind: step
+    title: Mark the position
+    summary: Tell the model where each token sits in the sequence.
+    body: |-
+      Attention, the core operation of stage 5, treats its input as an unordered set. Without help, “dog bites man” and “man bites dog” would look identical.
+
+      So position is written into each token’s vector. Early models, including GPT-2, learned a separate vector for every position and added it to the token’s embedding. Most current models instead **rotate** vectors by an angle that depends on position, a method called RoPE.
+    sources:
+      - su2021
+    side:
+      myth:
+        - A transformer reads left to right, like a person.
+        - It takes in all positions at once. Word order is extra information that has to be supplied explicitly.
+      plain:
+        - Seat numbers. The tokens are an audience, and position encoding stamps each ticket so the model can tell who sits in front of whom.
+        - Current designs encode how many seats apart two tokens are, not the absolute seat.
+    cards:
+      - id: rope
+        kind: detail
+        tag: Mechanism
+        title: Rotary position encoding
+        body: |-
+          RoPE pairs up the numbers in a vector and treats each pair as a point on a circle. A token’s position sets how far each pair is turned.
+
+          Each pair turns at its own speed. Fast pairs complete a turn every few tokens and mark exact word order. Slow pairs take tens of thousands of tokens and mark distance across a document.
+
+          When attention compares two tokens, the result depends only on how far apart they are. So a pattern such as “three tokens back” holds anywhere in a text.
+        sources:
+          - su2021
+        side:
+          ex:
+            - Why only distance matters
+            - |-
+              Pair A turns 1 radian per token.
+              Pair B turns 0.001 radian per token.
+
+              Positions 5 and 9:
+                A differs by 4 × 1     = 4
+                B differs by 4 × 0.001 = 0.004
+
+              Move both 100 tokens later,
+              to 105 and 109:
+                the same two numbers
+        cards:
+          - id: rope-freq
+            kind: tech
+            tag: Math
+            title: One frequency per pair
+            body: |-
+              A head of width $d_k$ has $d_k/2$ pairs. At position m, pair i is rotated by m times its own frequency. The frequencies are spaced geometrically from 1 down to about 1/b.
+
+              The **base** b sets the slowest pair. With $d_k=128$ and b = 10,000, the fastest pair repeats every 6.3 tokens and the slowest every 54,000. Raising b to 500,000 stretches the slowest to 2.6 million tokens.
+
+              Rotations preserve length and compose by adding angles. So the dot product of a rotated query and a rotated key depends on the offset n − m and on nothing else about their positions.
+            sources:
+              - su2021
+            side:
+              math:
+                t: Rotary position encoding (Su et al., 2021)
+                k:
+                  - \theta_i=b^{-2i/d_k},\qquad i=0,\dots,\tfrac{d_k}{2}-1
+                  - \begin{pmatrix}q'_{2i}\\ q'_{2i+1}\end{pmatrix}=\begin{pmatrix}\cos m\theta_i&-\sin m\theta_i\\ \sin m\theta_i&\cos m\theta_i\end{pmatrix}\begin{pmatrix}q_{2i}\\ q_{2i+1}\end{pmatrix}
+                  - \langle R_m\,q,\;R_n\,k\rangle=q^{\top}R_{\,n-m}\,k
+                dl:
+                  - - $m,\,n$
+                    - positions of the query and the key
+                  - - $b$
+                    - "the base: 10,000 originally, 500,000 in Llama 3"
+                  - - $R_m$
+                    - all the pair rotations for position m, as one matrix
+          - id: rope-extend
+            kind: tech
+            tag: Mechanism
+            title: Stretching a trained window
+            body: |-
+              A model trained on 4,096 tokens has only ever seen its slow pairs turn part of the way round. Give it position 30,000 and those pairs reach angles that never occurred in training. Attention degrades.
+
+              The remedies rescale the rotations so that long positions look familiar, usually followed by brief fine-tuning on long text.
+
+              Recent designs also vary where rotation is applied. As listed in the gallery behind step 5.7, Amazon Ergo uses rotation in its short-range layers and no position signal at all in its long-range ones.
+            sources:
+              - peng2023
+              - llama3
+            side:
+              tbl:
+                h:
+                  - Method
+                  - What it changes
+                r:
+                  - - Position interpolation (2023)
+                    - Divides every position by the stretch factor. Angles stay in range, but neighboring tokens blur together.
+                  - - NTK-aware scaling, also called adjusted base frequency
+                    - Raises the base b. Slow pairs slow further and fast pairs barely change.
+                  - - YaRN (2023)
+                    - Leaves fast pairs alone, interpolates slow pairs, and rescales the attention scores.
+                  - - Train long from the start
+                    - Llama 3 used b = 500,000 and lengthened its window in six stages, from 8,000 to 128,000 tokens.
+          - id: rope-code
+            kind: tech
+            tag: Code
+            title: RoPE in a dozen lines
+            body: |-
+              This is the complete operation. It is applied to the query and key vectors inside every attention layer and to nothing else. No weights are learned.
+
+              The function builds one frequency per pair, multiplies by position to get angles, and rotates each pair. The comment on each line gives the shape of the result.
+
+              A NumPy port of this function was run for this card. The dot product of a rotated query and key came out the same at positions 5 and 9 as at 105 and 109, and vector lengths were unchanged.
+            side:
+              code:
+                - PyTorch
+                - |-
+                  import torch
+
+                  def apply_rope(x, pos, base=500_000.0):
+                      # x:   [B, T, H, d]   queries or keys
+                      # pos: [B, T]         token positions
+                      d = x.shape[-1]
+                      i = torch.arange(0, d, 2, device=x.device).float()
+                      inv_freq = 1.0 / base ** (i / d)              # [d/2]
+                      ang = torch.einsum("bt,k->btk",
+                                         pos.float(), inv_freq)     # [B, T, d/2]
+                      cos = ang.cos().unsqueeze(2)                  # [B, T, 1, d/2]
+                      sin = ang.sin().unsqueeze(2)
+                      xe, xo = x[..., 0::2], x[..., 1::2]           # halves of each pair
+                      out = torch.stack([xe * cos - xo * sin,
+                                         xe * sin + xo * cos], -1)  # [B, T, H, d/2, 2]
+                      return out.flatten(-2)                        # [B, T, H, d]
+              cap: B is batch size, T sequence length, H heads, d head width.
+  - id: stream
+    kind: step
+    title: Start the residual stream
+    summary: Each position now carries a vector that every layer will read and edit.
+    body: |-
+      The vector at each position is the start of a running record often called the **residual stream**. Every layer in stage 5 reads it, computes something, and **adds** its result back in.
+
+      Nothing is overwritten. The token’s identity stays available while layers pile context on top. By the last layer, the vector at a position describes the model’s best guess about the next token more than the token itself.
+    side:
+      flow:
+        - "Embedding: which token is this, and where?"
+        - "Early layers add: what do the neighbors say?"
+        - "Middle layers add: what is being discussed?"
+        - "Late layers add: what is likely to come next?"
+        - "Readout: turn the final vector into a prediction"
+      plain:
+        - A shared whiteboard. Each layer reads what is on the board and adds a note. Nothing is erased.
+        - The notes are numbers written on top of one another, not in separate boxes. That is why reading a model’s internals is hard.
+    cards:
+      - id: contextual
+        kind: detail
+        tag: Why it matters
+        title: One embedding, many meanings
+        body: |-
+          The embedding table has one row for [[bank]]. The word has several meanings.
+
+          At the input, the model cannot tell them apart: every occurrence starts from the same vector. The meanings separate inside the stack, as attention pulls in information from surrounding tokens and adds it to the stream.
+
+          This is the sense in which a transformer’s representations are **contextual**. The meaning of a position is computed fresh for every passage, layer by layer.
+        side:
+          ex:
+            - Same token, three jobs
+            - |-
+              The river bank flooded.
+              The bank raised rates.
+              Bank left and descend.
+
+              All three start from the identical
+              vector for "bank". Only after
+              attention mixes in the neighbors
+              do the three positions diverge.
+  - id: multimodal
+    kind: step
+    title: Admit images and sound
+    summary: Other kinds of data enter as vectors of the same width, and the rest of the model is unchanged.
+    body: |-
+      A transformer works on vectors and does not care where they came from. So an image, a sound clip or a sensor reading can join the sequence, provided it is first turned into vectors of the model’s width.
+
+      A model that does this is called **multimodal**. A separate, smaller network converts the picture or audio into a few hundred vectors. These are placed in the sequence beside the text embeddings, and stage 5 treats them like any other tokens.
+
+      Most current frontier models accept images this way, and many accept audio.
+    side:
+      flow:
+        - Cut the image into small square patches
+        - A vision network turns each patch into a vector
+        - An adapter resizes those vectors to the model’s width
+        - Neighboring patches are merged to save tokens
+        - The result sits in the sequence between text tokens
+    cards:
+      - id: patches
+        kind: detail
+        tag: Worked example
+        title: An image becomes a few hundred tokens
+        body: |-
+          A common vision network cuts an image into squares 14 pixels on a side and produces one vector per square. A 448 by 448 image yields 1,024 of them.
+
+          That is a lot of context to spend on one picture, so adapters merge neighbors. Merging each two-by-two block leaves 256.
+
+          The cost scales with resolution. A detailed satellite frame or a scanned page can consume thousands of tokens, which is why systems tile large images and pick a resolution to fit the task.
+        sources:
+          - dosovitskiy2020
+        side:
+          ex:
+            - Counting the tokens
+            - |-
+              Image:   448 × 448 pixels
+              Patch:   14 × 14 pixels
+
+              448 / 14  = 32 patches per side
+              32 × 32   = 1,024 patch vectors
+
+              Merge each 2 × 2 block:
+              1,024 / 4 = 256 image tokens
+
+              A page of text is about 500 tokens.
+      - id: cross-modal
+        kind: detail
+        tag: Why it matters
+        title: Every sensor becomes an input channel
+        body: |-
+          Much of what security organizations collect is not text: overhead imagery, radar, intercepted audio, video, telemetry. A multimodal model can take these into one context and reason across them, which is a large part of its appeal.
+
+          It also widens the attack surface. Text inside an image is read as readily as text typed by the user. So are instructions in a scanned document or a recording. Researchers have also shown that small, deliberate changes to an image’s pixels can steer what a model says about it.
+
+          Step 11.4 covers the general problem, called prompt injection.
+        side:
+          note:
+            - What follows
+            - Whoever controls what the camera sees controls part of the model’s input. A sign, a broadcast caption or a web page can carry instructions written for the model and not for people.

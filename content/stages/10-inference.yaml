@@ -1,0 +1,457 @@
+# Stage 10: Run inference. Phase: Deployment.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: inference
+kind: stage
+title: Run inference
+summary: Use the finished weights to generate text, one token at a time.
+body: |-
+  **Inference** is the technical name for running a finished model to get output. The weights are frozen. Nothing is learned.
+
+  The prompt is tokenized and run through every layer, producing a probability for each possible next token. One token is chosen and appended to the input. Then the whole process runs again.
+
+  A 500-word answer is about 670 trips through the network. The fluent paragraph you read was assembled one piece at a time, each piece chosen with all the earlier ones in view.
+side:
+  io:
+    - Finished weights and a prompt
+    - Generated tokens, one per pass through the network
+  lens: Training compute decides who can build a model. Inference compute decides how many people, or automated agents, it can serve. And compressed models now run offline on a laptop, beyond any provider’s oversight.
+cards:
+  - id: loop
+    kind: step
+    title: Generate in a loop
+    summary: Predict, pick, append, repeat.
+    body: |-
+      Generation is **autoregressive**: each output token becomes part of the input for the next.
+
+      The model does not draft a whole reply and then print it. It commits to one token, and then faces a new prediction problem in which that token is fixed history.
+
+      It stops when it produces the special end token, or when the software reaches a length limit.
+    side:
+      flow:
+        - Tokenize everything so far
+        - Run it through the network
+        - Get a probability for every possible next token
+        - Pick one
+        - Append it. Stop if it is the end token
+      loop: 1
+      plain:
+        - "Writing with a keyboard that has one key: next word. Each press looks at everything written so far and adds one more."
+        - A writer plans ahead and revises. The model commits to each token as it goes.
+    cards:
+      - id: stateless
+        kind: detail
+        tag: Common mistake
+        title: The model has no memory between calls
+        body: |-
+          Between requests, nothing persists inside the model. It does not know it was just used, by whom, or for what.
+
+          Within a conversation, continuity is supplied from outside: the application sends the full transcript back in with every new message (stage 11).
+
+          This statelessness has practical uses. The same weights can serve millions of people at once with no cross-talk, and a conversation can be replayed, audited or edited, because the text is the whole state.
+        side:
+          myth:
+            - The model remembers our earlier conversations and learns from them.
+            - The weights never change during use. Each request starts cold. Anything “remembered” was put back into the prompt by software.
+      - id: kv-cache
+        kind: detail
+        tag: Mechanism
+        title: Why later tokens come quickly
+        body: |-
+          Rerunning the whole network on the whole text for every new token would be hugely wasteful, since the earlier tokens have not changed.
+
+          Because of the causal mask (stage 5), earlier positions never look at later ones, so their internal results are still valid. The system stores them in a **key-value cache** and computes only the newest position each time.
+
+          The cache takes memory in proportion to the length of the context, which is one reason long contexts are costly to serve. Step 5.2 shows how newer designs shrink it.
+        side:
+          note:
+            - What you can see
+            - The pause before the first word is the model reading the prompt. The steady stream after it is the cache at work.
+  - id: sampling
+    kind: step
+    title: Choose the next token
+    summary: Temperature and sampling settings govern how adventurous the output is.
+    body: |-
+      The network outputs probabilities. Something must still choose.
+
+      Always taking the top token, called **greedy** decoding, tends to give flat, repetitive text. So the system usually **samples**: it draws a token at random, weighted by probability.
+
+      **Temperature** adjusts the odds before the draw. Low values sharpen the distribution toward the favorite. High values flatten it and let unlikely tokens through. Move the slider and draw some samples.
+    side:
+      fig: temp
+      plain:
+        - Loaded dice. The network sets how heavily each face is weighted, and sampling rolls. Temperature evens out or sharpens the weighting before the roll.
+        - The die has as many faces as the vocabulary, and it is re-weighted before every roll.
+    cards:
+      - id: nondeterminism
+        kind: detail
+        tag: Why it matters
+        title: Same question, different answers
+        body: |-
+          Because tokens are sampled, running the same prompt twice can give two different answers. One early difference changes everything that follows.
+
+          That is usually harmless and often desirable. It becomes a problem when you need reproducibility: testing, audit, legal review, or any setting where two analysts must be sure they saw the same output.
+
+          Setting temperature to zero makes output nearly repeatable, at some cost in quality. It does not make it more accurate.
+        side:
+          note:
+            - For testing and audit
+            - Ask the same question several times before trusting a pattern. Record the model version and settings with any output you may need to reproduce.
+      - id: top-p
+        kind: detail
+        tag: Mechanism
+        title: Trimming the tail
+        body: |-
+          Even after temperature, the distribution has a long tail: tens of thousands of tokens that are each very unlikely but together carry real probability. Draw from the tail and the text goes off the rails.
+
+          Two common filters cut it off. **Top-k** keeps a fixed number of candidates. **Top-p**, also called nucleus sampling, keeps just enough of the most likely tokens to cover, say, 90% of the probability.
+
+          These settings belong to the application, not the model. Two products built on the same weights can feel quite different.
+        sources:
+          - holtzman2019
+        side:
+          tbl:
+            h:
+              - Setting
+              - What it does
+            r:
+              - - Temperature
+                - Sharpens or flattens the whole distribution
+              - - Top-k
+                - Keeps only the k most likely tokens
+              - - Top-p
+                - Keeps the smallest set that covers probability p
+              - - Stop sequences
+                - End generation when given text appears
+              - - Max tokens
+                - Hard limit on output length
+          srcside: 1
+        cards:
+          - id: sampling-math
+            kind: tech
+            tag: Math
+            title: Temperature and top-p, exactly
+            body: |-
+              Temperature divides every logit before the softmax. Dividing by less than 1 stretches the gaps between scores, so the leader pulls further ahead. Dividing by more than 1 shrinks them, and unlikely tokens gain.
+
+              Top-p then removes the tail. Tokens are sorted by probability and kept until their total reaches $P$. The rest are set to zero and the survivors rescaled.
+
+              The cutoff adapts. When the model is sure, one or two tokens cover 90% and the choice is nearly fixed. When it is unsure, hundreds stay in play. A fixed top-k cannot do both.
+            sources:
+              - holtzman2019
+            side:
+              math:
+                t: From scores to a choice
+                k:
+                  - p_i=\frac{\exp(z_i/T)}{\sum_j \exp(z_j/T)}
+                  - S=\text{smallest set with }\sum_{i\in S}p_i\ge P
+                  - p_i'=\frac{p_i}{\sum_{j\in S}p_j}\ \text{ for } i\in S,\quad 0 \text{ otherwise}
+                dl:
+                  - - $z_i$
+                    - the logit for token $i$
+                  - - $T$
+                    - temperature. At 1 nothing changes; toward 0 the top token takes everything
+                  - - $P$
+                    - the top-p threshold, often 0.9 to 0.95
+              tbl:
+                h:
+                  - Temperature
+                  - Token A
+                  - Token B
+                  - Token C
+                r:
+                  - - "0.5"
+                    - 86%
+                    - 12%
+                    - 2%
+                  - - "1.0"
+                    - 66%
+                    - 24%
+                    - 10%
+                  - - "2.0"
+                    - 50%
+                    - 30%
+                    - 19%
+              cap: Logits 2.0, 1.0 and 0.1, the same three as in step 5.6.
+  - id: context
+    kind: step
+    title: Work within the window
+    summary: The model sees only what fits in its context window.
+    body: |-
+      The context window is a desk with edges: what is on it the model can use, and what falls off is gone. At inference, the context window holds everything the model can take into account: instructions, the conversation, any documents supplied, and its own output so far.
+
+      There is no other channel. If a fact is not in the weights and not in the window, the model does not have it.
+
+      When a conversation outgrows the window, something must be dropped or summarized, and the model carries on without what was lost.
+
+      Even inside the window, material in the middle of a long input is used less reliably than the beginning and the end.
+    sources:
+      - liu2023
+    side:
+      fig: req
+    cards: []
+  - id: hallucinate
+    kind: step
+    title: Expect fabrication
+    summary: The model always produces a fluent next token, whether or not it knows.
+    body: |-
+      A **hallucination** is a fluent, confident statement that is false or unsupported. A language model has no table of facts to consult and no built-in sense of what it does not know. It has weights that make some continuations more probable than others.
+
+      Asked for something it learned well, the probable continuation is correct. Asked for something it learned poorly, the probable continuation is something that looks correct: a plausible name, date, quotation or citation.
+
+      This is called **hallucination**. It is the default behavior of the mechanism, not a malfunction.
+    side:
+      myth:
+        - When it does not know, it will say so.
+        - Only if training made “I don’t know” the likely continuation. By default it writes what a knowledgeable answer would look like.
+      plain:
+        - A candidate in an oral exam who never says “I do not know” and answers every question in the same assured voice.
+        - The candidate knows when they are bluffing. The model produces a false sentence by the same process as a true one.
+    cards:
+      - id: fluency
+        kind: detail
+        tag: Why it matters
+        title: Fluency is not accuracy
+        body: |-
+          People judge credibility partly by fluency. Polished, confident prose reads as competent. Models produce polished, confident prose whether they are right or wrong, which defeats that instinct.
+
+          The errors are also unevenly spread. Models are most reliable on well-documented subjects and least reliable on obscure ones, which is exactly where a reader is least able to catch a mistake.
+
+          Error rates have fallen with each generation. They have not reached zero, and the errors that remain are harder to spot.
+        side:
+          flow:
+            - Supply the sources and ask it to answer from them
+            - Require citations, then open them
+            - Ask for reasons and look for gaps
+            - Verify anything a decision will rest on
+            - Be most careful where you know least
+  - id: quantize
+    kind: step
+    title: Shrink it to fit
+    summary: Storing weights with fewer bits lets large models run on small machines.
+    body: |-
+      **Quantization** stores each weight with fewer bits, trading a little accuracy for a much smaller model. Weights are trained at 16 or 32 bits of precision. Most of that precision turns out to be unnecessary for use.
+
+      **Quantization** rounds each weight to a coarser scale, typically 8 or 4 bits. Memory needs fall in proportion and speed rises, with a modest loss in quality.
+
+      At 4 bits, a 7-billion-parameter model fits on an ordinary laptop, and a 70-billion-parameter model on a single workstation. No network connection is required.
+    side:
+      tbl:
+        h:
+          - Parameters
+          - 16-bit
+          - 8-bit
+          - 4-bit
+        r:
+          - - 7 billion
+            - 14 GB
+            - 7 GB
+            - 3.5 GB
+          - - 30 billion
+            - 60 GB
+            - 30 GB
+            - 15 GB
+          - - 70 billion
+            - 140 GB
+            - 70 GB
+            - 35 GB
+          - - 400 billion
+            - 800 GB
+            - 400 GB
+            - 200 GB
+      plain:
+        - Rounding every price in a ledger to the nearest dollar. Each figure is slightly off, the totals barely move, and the ledger is far smaller.
+        - A few weights are the decimals that matter. Round those carelessly and quality falls.
+    cards:
+      - id: distill
+        kind: detail
+        tag: Mechanism
+        title: Distilling a large model into a small one
+        body: |-
+          Quantization shrinks a model by rounding. **Distillation** builds a new, smaller one.
+
+          A large “teacher” model answers a great many prompts. A small “student” is then trained on those answers. The student learns to imitate the teacher at a fraction of the size and running cost.
+
+          Builders distill their own models to make fast, cheap versions. Others can do it too. With enough queries, a competitor can transfer much of a model’s ability without ever touching its weights.
+        side:
+          note:
+            - Why providers care
+            - Distillation works through an ordinary user interface. Terms of service usually forbid it, and providers watch for the bulk querying it requires.
+      - id: outliers
+        kind: detail
+        tag: Mechanism
+        title: A few weights matter most
+        body: |-
+          Rounding every weight to four bits in the same way damages a model more than it should. The reason is that weights are not equally important.
+
+          A 2023 method called AWQ found that protecting about 1% of the weights greatly reduces the error introduced by rounding. The important ones are identified not by their own size but by the size of the signals that pass through them, measured by running sample text through the model.
+
+          Methods of this kind are why a model can shed three quarters of its size and still be useful.
+        sources:
+          - lin2023
+        side:
+          nums:
+            - - 16 bits to 4
+              - a typical reduction
+            - - About 1%
+              - of weights, if protected, account for most of the avoidable error
+            - - Activations
+              - not the weights’ own size, show which ones
+          srcside: 1
+        cards:
+          - id: quant-math
+            kind: tech
+            tag: Math
+            title: Rounding, exactly
+            body: |-
+              Quantization replaces each weight with the nearest point on a fixed grid. At 4 bits the grid has 16 points, at 8 bits 256.
+
+              The grid must span the largest weight in its group, so one large value stretches it for all the others. A single outlier ten times the rest makes every step ten times coarser.
+
+              Practical methods limit the damage in three ways: a separate scale for each row or small block of a table, scales chosen from sample inputs so that the weights that matter most keep the most precision, and a few values held back at full precision.
+            sources:
+              - lin2023
+            side:
+              math:
+                t: Uniform quantization to b bits
+                k:
+                  - q=\operatorname{round}\!\left(\frac{w}{s}\right),\qquad \hat w=s\,q
+                  - s=\frac{\max|w|}{2^{\,b-1}-1},\qquad |w-\hat w|\le \frac{s}{2}
+                dl:
+                  - - $w$
+                    - an original weight; $\hat w$ is what the model uses in its place
+                  - - $q$
+                    - the stored integer, one of $2^b$ levels
+                  - - $s$
+                    - the step between levels, set by the largest weight in the group
+              tbl:
+                h:
+                  - Largest weight in the group
+                  - Step $s$ at 4 bits
+                  - Worst rounding error
+                r:
+                  - - "0.5"
+                    - "0.071"
+                    - "0.036"
+                  - - 5.0 (one outlier)
+                    - "0.71"
+                    - "0.36"
+              cap: Most weights in a layer are small. In the second row nearly all of them round to zero.
+  - id: serve
+    kind: step
+    title: Serve many users
+    summary: Data centers batch requests and trade speed against cost.
+    body: |-
+      A public service runs many copies of the model across fleets of GPUs. Incoming requests are grouped into **batches** so each chip serves many users at once.
+
+      Operators balance three things: how soon a reply starts, how fast it streams, and what each token costs to produce.
+
+      For a widely used model, the lifetime cost of running it exceeds the cost of training it, and inference is a large and growing share of all AI computing.
+    side:
+      tbl:
+        h:
+          - Measure
+          - Meaning
+        r:
+          - - Time to first token
+            - How long before the reply starts
+          - - Tokens per second
+            - How fast it then arrives
+          - - Cost per million tokens
+            - What the provider charges
+          - - Batch size
+            - How many requests share each chip
+    cards:
+      - id: prefill-decode
+        kind: detail
+        tag: Mechanism
+        title: Reading is parallel, writing is not
+        body: |-
+          A request has two phases. In the first, the model reads the whole prompt. All of its tokens are processed together, the chip’s arithmetic units run flat out, and the time this takes is the pause before the first word.
+
+          In the second, the model writes one token at a time. Each token needs little arithmetic but makes the chip read through the entire set of weights and the cache again. Speed here is limited by how fast memory can be read, not by how fast the chip can multiply.
+
+          That is why memory, more than raw arithmetic, has become the scarce part of an AI chip.
+        side:
+          tbl:
+            h:
+              - ""
+              - Reading the prompt
+              - Writing the reply
+            r:
+              - - Tokens at once
+                - All of them
+                - One
+              - - Limited by
+                - Arithmetic speed
+                - Memory read speed
+              - - What you notice
+                - The wait before the first word
+                - The speed of the stream
+      - id: batching
+        kind: detail
+        tag: Mechanism
+        title: Sharing a chip between users
+        body: |-
+          A chip serves many conversations at once by stacking them into a batch. Older systems waited for every reply in a batch to finish before admitting new requests. **Continuous batching** lets a finished reply leave and a waiting one join at every token.
+
+          Cache memory was the other waste. Reply length is unknown in advance, so systems reserved room for the longest possible reply. A 2023 study found that only 20% to 38% of the reserved cache held real data. Its remedy, used in the vLLM server, hands out memory in small pages on demand.
+
+          Paging also lets requests that begin with the same long prompt share its cache.
+        sources:
+          - kwon2023
+        side:
+          note:
+            - Security note
+            - A shared cache is shared state. Where users hold different levels of access, the cache must be partitioned the same way. See “Retrieval must enforce need-to-know” in step 11.3.
+      - id: speculative
+        kind: detail
+        tag: Mechanism
+        title: Drafting ahead with a small model
+        body: |-
+          Much of any reply is easy to predict. **Speculative decoding** exploits that. A small, fast model drafts the next several tokens. The large model then checks all of them in a single parallel pass, which costs about the same as producing one token.
+
+          Tokens the large model agrees with are kept. At the first disagreement the draft is cut and the large model’s own choice is used.
+
+          The output is statistically identical to what the large model would have written alone.
+        sources:
+          - leviathan2022
+        side:
+          nums:
+            - - 2 to 3×
+              - faster, as reported in the original paper
+            - - None
+              - change to what the large model would have written
+            - - 3.7 tokens
+              - expected per large-model pass when a 5-token draft is right 80% of the time
+        cards:
+          - id: spec-math
+            kind: tech
+            tag: Math
+            title: Why nothing is lost
+            body: |-
+              A drafted token x is accepted with a probability set by the ratio of the two models’ probabilities for it. If the large model likes it at least as much as the draft model did, it is always kept.
+
+              If it is rejected, a replacement is drawn from the part of the large model’s distribution that the draft model under-weighted: the positive part of p − q, rescaled to sum to one.
+
+              Summed over both branches, each token ends up chosen with probability exactly p(x). Nothing about the large model’s behavior changes.
+
+              The yield of one pass is a geometric sum. At α = 0.8 and γ = 5 it is 3.69 tokens.
+            sources:
+              - leviathan2022
+            side:
+              math:
+                k:
+                  - \text{accept }x\text{ with probability }\min\!\Big(1,\ \frac{p(x)}{q(x)}\Big)
+                  - \text{otherwise draw from }\operatorname{norm}\big(\max(0,\ p-q)\big)
+                  - \mathbb{E}[\text{tokens per pass}]=\frac{1-\alpha^{\gamma+1}}{1-\alpha}
+                dl:
+                  - - $p$
+                    - the large model’s distribution for the next token
+                  - - $q$
+                    - the draft model’s distribution
+                  - - $\alpha$
+                    - the chance a drafted token is accepted
+                  - - $\gamma$
+                    - tokens drafted per pass

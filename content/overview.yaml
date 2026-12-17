@@ -1,0 +1,92 @@
+# The top of the map: the pipeline card and its five phases.
+# Each phase lists its stages in order. A stage's own text lives in content/stages/.
+
+id: overview
+title: Whole pipeline
+phases:
+  - id: data
+    title: Data
+    summary: Decide what the model will read, and turn it into numbers.
+    body: |-
+      A language model learns everything it knows from text. This phase gathers that text and prepares it for the machine.
+
+      It has three stages. First, collect a huge body of writing, called the **corpus**. Second, clean it, because most raw text from the internet is junk or repetition. Third, chop it into small pieces called **tokens** and give each a number, because the machine works only with numbers.
+
+      Nothing is learned yet. This phase decides what there will be to learn from.
+    side:
+      io:
+        - "The written record: web pages, books, code, conversations"
+        - Trillions of token IDs, ready for training
+      lens: The choices made here set what the model knows, in which languages, and from whose point of view. A few people make them, and they are rarely published.
+    stages:
+      - corpus
+      - clean
+      - tokenize
+  - id: model
+    title: Model design
+    summary: Design the machine that will do the learning.
+    body: |-
+      While the data is prepared, engineers design the machine that will learn from it: a **neural network**, a very large arrangement of adjustable numbers called **weights**.
+
+      Two parts are designed. The **embedding layer** turns each token’s number into a list of numbers the network can calculate with. The **transformer** is the main structure: a tall stack of identical blocks that pass information between tokens.
+
+      The result is an empty machine. Every weight is random, and it knows nothing until it is trained.
+    side:
+      io:
+        - The vocabulary size from the Data phase, and a set of design choices
+        - "An untrained network: billions of random numbers, up to a trillion in the largest designs"
+      lens: The design has been public since 2017. Advantage comes from data, computing power and engineering skill, and that is where competition concentrates.
+    stages:
+      - embed
+      - block
+  - id: training
+    title: Training
+    summary: Run the data through the machine until it predicts text well.
+    body: |-
+      Training is where the machine learns. It is shown the tokenized text and asked, over and over, to predict the next token. Each time, its error is measured and every weight is adjusted slightly to do better.
+
+      There are two stages. **Pre-training** is that loop itself. **Scaling** is the industrial effort to run it trillions of times: tens of thousands of specialized chips working for weeks or months.
+
+      The result is a **base model**: a file of trained weights that can continue any text.
+    side:
+      io:
+        - Token IDs from the Data phase and the untrained network
+        - "A base model: trained weights that can continue any text"
+      lens: "This is the costly, concentrated step: advanced chips, huge data centers, vast electricity. Export controls and industrial policy bite here, and the finished weights are worth stealing."
+    stages:
+      - pretrain
+      - scale
+  - id: shaping
+    title: Shaping
+    summary: Turn a raw text predictor into an assistant, and test it.
+    body: |-
+      A base model only continues text. It does not yet answer questions, follow instructions or decline harmful requests. Shaping gives it those behaviors, then checks the result.
+
+      There are two stages. **Fine-tuning** trains the model further on much smaller, carefully chosen examples of how an assistant should respond. **Evaluation** measures what the model can do and attacks it on purpose to find failures before release.
+
+      The result is a model judged ready, or not ready, for public use.
+    side:
+      io:
+        - A base model
+        - A tested assistant model and a decision on release
+      lens: Behavior is set here, cheaply. Anyone holding a model’s weights can reshape it, or strip out its safeguards, for a tiny fraction of what training cost.
+    stages:
+      - finetune
+      - evaluate
+  - id: deployment
+    title: Deployment
+    summary: Put the finished model to work inside a product.
+    body: |-
+      Deployment is the model in use. Nothing more is learned. The finished weights are run to produce text, and software is built around them to make a product.
+
+      There are two stages. **Inference** is the act of running the model: it writes one token at a time, each chosen from its own predictions. The **chatbot** is everything wrapped around that: instructions, conversation history, document search, tools and safety checks.
+
+      Most of what users experience, and most of what goes wrong, comes from that wrapping.
+    side:
+      io:
+        - A released model
+        - A working assistant that people can use
+      lens: "The risks at this end are practical: fabricated answers, instructions hidden in documents, leaked data, people who stop checking. It is also where rules and human judgment can be built in."
+    stages:
+      - inference
+      - product

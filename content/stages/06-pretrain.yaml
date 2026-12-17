@@ -1,0 +1,416 @@
+# Stage 6: Pre-train. Phase: Training.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: pretrain
+kind: stage
+title: Pre-train
+summary: Make the network guess the next token, and correct it, trillions of times.
+body: |-
+  **Pre-training** is where the model learns. It is one short loop repeated an enormous number of times. Feed real token IDs through the machine from stages 4 and 5: look up their embeddings, run the blocks, read out a prediction for the next token at every position. Measure how wrong it was. Nudge every **weight**, the adjustable numbers inside the network, slightly in the direction that would have made it less wrong.
+
+  No one labels anything. The text is its own answer key.
+
+  After enough repetitions the weights hold grammar, facts, styles and a good deal of reasoning (step 6.1 says what that word means here), because each of those helps predict what comes next.
+side:
+  io:
+    - Token IDs and an untrained network
+    - "A base model: weights that can continue any text"
+  lens: The training target is the likely next word, not the true one. Fluent, confident error is therefore the default behavior. Later stages reduce it. None of them removes it.
+cards:
+  - id: objective
+    kind: step
+    title: Set the objective
+    summary: Predict the next token. That is the whole task.
+    body: |-
+      The model is shown a passage and asked, at every position, what comes next. Its answer is compared with what the author actually wrote.
+
+      This is **self-supervised** learning. The supervision comes from the data itself, so no one has to label anything, and any text ever written can serve as training material.
+
+      That is what makes trillion-token training possible. Hand-labeled datasets top out at millions of examples.
+    side:
+      tbl:
+        t: One sentence, five lessons
+        mono: 1
+        h:
+          - Seen so far
+          - Predict
+        r:
+          - - The
+            - carrier
+          - - The carrier
+            - left
+          - - The carrier left
+            - port
+          - - The carrier left port
+            - at
+          - - The carrier left port at
+            - dawn
+      plain:
+        - "A fill-in-the-blank exam taken trillions of times: cover the next word, guess, uncover, compare."
+        - A student is marked right or wrong. The model answers with a probability for every possible word, and is scored on how much it gave the right one.
+    cards:
+      - id: why-prediction
+        kind: detail
+        tag: The debate
+        title: Does prediction produce understanding?
+        body: |-
+          Guessing the next word sounds trivial. Doing it well is not. To continue a proof you need the logic. To continue a diplomat’s cable you need some model of what the diplomat wants. A system pressed to predict all human text is pressed to model whatever produced it.
+
+          **The bet.** The laboratories building the largest models are betting that this pressure, at enough scale, is enough.
+
+          **The objection.** Yann LeCun and others argue that text is too thin a record of the world: a system that has only read cannot learn how physical things behave, or plan. He left Meta in 2025 to build models that learn from video and sensors instead.
+
+          The experiments so far cut both ways.
+        sources:
+          - li2022
+          - vafa2024
+          - bender2020
+          - lecun2026
+        side:
+          tbl:
+            t: What the experiments show
+            h:
+              - Finding
+              - Suggests
+            r:
+              - - A model trained only on lists of Othello moves formed an internal picture of the board. (Li et al., 2022)
+                - Prediction can build a model of what lies behind the text.
+              - - A model trained on New York taxi routes gave near-perfect directions, yet the street map implied by its answers contained impossible streets. (Vafa et al., 2024)
+                - High accuracy does not prove a coherent model of the world.
+              - - "A thought experiment: a system that sees only the form of language has nothing to tie words to the things they name. (Bender and Koller, 2020)"
+                - Some understanding may be out of reach from text alone.
+      - id: self-supervised
+        kind: detail
+        tag: Mechanism
+        title: Where the labels come from
+        body: |-
+          Classic machine learning needed people to label every example: this image is a tank, this email is spam. Labels are slow and costly, which capped dataset size.
+
+          Next-token prediction needs no labeler. Hide the next word, ask the model to guess it, then reveal it. The text supplies both question and answer.
+
+          Pre-training is self-supervised. The other two approaches return in stage 8, where far smaller, human-shaped datasets refine the model’s behavior.
+        side:
+          tbl:
+            h:
+              - Approach
+              - Labels come from
+              - Typical scale
+            r:
+              - - Supervised
+                - People, one example at a time
+                - Thousands to millions
+              - - Self-supervised
+                - The data itself
+                - Trillions of tokens
+              - - Reinforcement
+                - A score for the outcome
+                - Varies widely
+      - id: what-reasoning
+        kind: detail
+        tag: Definition
+        title: What “reasoning” means here
+        body: |-
+          On this map **reasoning** names a behavior: the model reaches a correct answer to a problem it has not seen, through intermediate steps that follow from one another. It is not a claim about what happens inside.
+
+          Prediction can produce that behavior because the corpus is full of worked reasoning: proofs, legal arguments, commented code, solved exercises. To predict the next line of a proof it helps to track what has been established, and training rewards whatever internal machinery does that.
+
+          The result is real and brittle. The same model can solve a hard problem and then fail a reworded copy of it. Step 8.6 covers how builders train the behavior directly.
+        sources:
+          - mirzadeh2024
+          - turpin2023
+        side:
+          tbl:
+            t: Two findings on its limits
+            h:
+              - Study
+              - Finding
+            r:
+              - - Mirzadeh et al., 2024
+                - Changing only the numbers in grade-school math problems lowered every model’s score. Adding one irrelevant sentence cut scores by up to 65%.
+              - - Turpin et al., 2023
+                - The steps a model writes out can leave out the real reason for its answer.
+          note:
+            - Two meanings to keep apart
+            - <b>As behavior:</b> can it solve new problems that take several steps? That can be tested. <b>As process:</b> what are the weights doing when it does? That is largely unknown.
+  - id: loss
+    kind: step
+    title: Measure the error
+    summary: Loss is one number for how surprised the model was by the right answer.
+    body: |-
+      The **loss** is one number that says how wrong the model’s predictions were. To get it, look up the probability the model gave to the token that actually came next, and take the negative logarithm.
+
+      Think of a surprise meter. If the model was sure of the word that came next, the needle barely moves. If the word caught it off guard, the needle swings hard, and it climbs steeply as confidence in the right answer falls toward zero.
+
+      Average the loss over every position in the batch. Training is the effort to push that one number down.
+    side:
+      fig: sharpen
+      cap: "Loss when the right token was given 90%: 0.11. At 50%: 0.69. At 10%: 2.30. At 1%: 4.61."
+    cards:
+      - id: cross-entropy
+        kind: detail
+        tag: Worked example
+        title: Loss, step by step
+        body: |-
+          The full name is **cross-entropy loss**. In plain terms: take the probability assigned to the correct token, take its natural logarithm, and flip the sign.
+
+          The logarithm makes the penalty lopsided on purpose. Going from 60% to 5% on the right answer costs far more than the raw drop suggests. Being confidently wrong is punished hardest.
+
+          Only the probability on the correct token counts. The model is not told which wrong answers were close.
+        side:
+          ex:
+            - Cross-entropy loss
+            - |-
+              True next token: " port"
+
+              Model A gave " port" 60%
+                loss = -ln(0.60) = 0.51
+
+              Model B gave " port" 5%
+                loss = -ln(0.05) = 3.00
+
+              Untrained model: 1 in 50,257
+                loss = -ln(1/50257) = 10.82
+      - id: perplexity
+        kind: detail
+        tag: Numbers
+        title: "Perplexity: loss in plain terms"
+        body: |-
+          Loss values are hard to read. **Perplexity** restates them: raise e to the power of the loss.
+
+          The result is the number of equally likely options the model is, in effect, choosing among at each step. An untrained GPT-2 is choosing among all 50,257 tokens. A model at loss 3.0 has narrowed each choice to about 20. At loss 2.0, about 7.
+
+          Language is not fully predictable, so loss never reaches zero. There is always more than one reasonable next word.
+        side:
+          nums:
+            - - 50,257 choices
+              - at loss 10.82, untrained
+            - - 20 choices
+              - at loss 3.0
+            - - 7.4 choices
+              - at loss 2.0
+            - - 2.7 choices
+              - at loss 1.0
+          plain:
+            - A multiple-choice question. Perplexity 4 means the model is, on average, as unsure as a student torn between four equally good answers.
+            - It is an average. The model is nearly certain of some tokens and lost on others.
+  - id: backprop
+    kind: step
+    title: Trace the blame
+    summary: Backpropagation finds how each weight contributed to the error.
+    body: |-
+      The loss is one number. The model has billions of weights. Which should change, and in which direction?
+
+      **Backpropagation** answers this for every weight at once. Starting from the loss, it works backward through the network, layer by layer, calculating how much each weight contributed to the error. It is like tracing a defect back down a production line, station by station.
+
+      The result is a **gradient**: for every weight, the direction and steepness of its effect on the loss.
+    side:
+      fig: blame
+    cards:
+      - id: gradient
+        kind: detail
+        tag: Mechanism
+        title: The gradient in plain terms
+        body: |-
+          Pick one weight. Ask: if I raised it a hair, would the loss go up or down, and by how much? That rate is the weight’s **gradient**.
+
+          A positive gradient means raising the weight makes things worse, so lower it. A negative gradient means raise it. A gradient near zero means this weight barely matters for this example.
+
+          Backpropagation computes this rate for every weight in one backward sweep, at roughly twice the cost of running the model forward. That economy is what makes training possible at all.
+        side:
+          note:
+            - The hiker
+            - You stand on a hillside in fog and want to go down. You cannot see the valley, but you can feel the slope under your feet. The gradient is that slope, felt in billions of directions at once.
+  - id: descent
+    kind: step
+    title: Update the weights
+    summary: Move every weight a small step in the direction that lowers the loss.
+    body: |-
+      With gradients in hand, **gradient descent** turns blame into improvement: shift each weight a small step against its gradient. Picture walking downhill in fog. You cannot see the valley, only feel the slope underfoot, so you step downhill, feel again and repeat. The step size is the **learning rate**.
+
+      Too small, and training crawls. Too large, and the model overshoots and never settles. Practitioners start low, ramp up, then lower the rate over the run.
+
+      Real training uses a refined version of this rule called **Adam**, which adapts the step for each weight. Try the simple version here, on two weights.
+    further:
+      title: Gradient descent, how neural networks learn (3Blue1Brown)
+      url: https://www.3blue1brown.com/lessons/gradient-descent
+      why: An animated lesson on this step, using a real network.
+    side:
+      fig: surface
+      srcside: 1
+    cards:
+      - id: batches
+        kind: detail
+        tag: Numbers
+        title: Batches, steps and epochs
+        body: |-
+          The model does not update after every token. It processes a **batch**, often millions of tokens at once, averages the gradients, and takes one **step**.
+
+          A pass through the whole corpus is an **epoch**. Small models may train for many epochs. Frontier pre-training has usually made about one: the corpus is so large that most text is seen a single time.
+
+          There are exceptions by design. Builders repeat small, high-quality sources, and many runs end on a specially chosen mix.
+        side:
+          tbl:
+            h:
+              - Term
+              - Meaning
+            r:
+              - - Batch
+                - The chunk of text processed together before one update
+              - - Step
+                - One update of all the weights
+              - - Epoch
+                - One full pass through the corpus
+              - - Run
+                - Hundreds of thousands of steps, start to finish
+      - id: adam
+        kind: detail
+        tag: Mechanism
+        title: Momentum and per-weight steps
+        body: |-
+          Plain gradient descent uses one step size for everything and reacts only to the current batch. **Adam**, the standard optimizer, improves on both.
+
+          It keeps a running average of recent gradients for each weight, so updates have **momentum** and do not lurch with every batch. And it scales each weight’s step by how large its gradients have been, so rarely used weights still move.
+
+          The cost is memory: two extra numbers stored for every weight in the model.
+        sources:
+          - kingma2014
+        side:
+          note:
+            - Also in the toolkit
+            - "Warmup: begin with tiny steps while the weights are still random. Clipping: cap any unusually large gradient so one bad batch cannot wreck the run."
+      - id: schedule
+        kind: detail
+        tag: Mechanism
+        title: The learning-rate schedule
+        body: |-
+          The **learning rate**, the size of each update, is not held fixed. A run starts with a short **warmup** of small steps while the weights are still random, climbs to a peak, and later comes down so the model can settle.
+
+          The classic shape is a smooth decline called cosine decay. Some recent runs instead hold the rate level for most of training and lower it in a final phase, which lets a run be extended without replanning.
+
+          What the model reads in that final phase matters more than its length suggests.
+        sources:
+          - llama3
+        side:
+          nums:
+            - - 8,000 steps
+              - of warmup for Llama 3’s largest model
+            - - "0.00008"
+              - its peak learning rate
+            - - 1.2 million steps
+              - of cosine decay that followed
+            - - 15.6 trillion
+              - tokens seen in total
+        cards:
+          - id: anneal
+            kind: tech
+            tag: Numbers
+            title: Ending on the best data
+            body: |-
+              Builders have found it pays to change the diet at the end. In an **annealing** phase the learning rate is brought down to zero while the data mix is shifted toward the highest-quality sources.
+
+              Meta’s Llama 3 report gives a documented case. Annealing covered only the final 40 million of 15.6 trillion tokens, and the released model is an average of checkpoints saved along the way.
+
+              The effect depended on size. The 8-billion-parameter model gained 24% on one mathematics benchmark and 6.4% on another. For the 405-billion-parameter model the gains were negligible, which the authors attribute to its stronger general ability.
+
+              Other builders use much longer final phases. There is no single recipe.
+            sources:
+              - llama3
+            side:
+              nums:
+                - - 40 million
+                  - tokens of annealing, out of 15.6 trillion
+                - - +24.0%
+                  - on the GSM8k math benchmark, 8B model
+                - - +6.4%
+                  - on the MATH benchmark, 8B model
+                - - Negligible
+                  - gain for the 405B model
+              srcside: 1
+          - id: repeat
+            kind: tech
+            tag: Numbers
+            title: How much text is there?
+            body: |-
+              Whether builders are running out of text is disputed. Epoch AI’s 2024 estimate puts the usable stock of public human-written text near 300 trillion tokens, with a wide range, and projects that training sets could reach it between 2026 and 2032.
+
+              Published runs are well below that: 15.6 trillion tokens for Llama 3 and 14.8 trillion for DeepSeek-V3.
+
+              Repetition is a partial substitute. A 2023 study found that reading the same data up to four times cost almost nothing compared with fresh data, and that returns fell quickly beyond that.
+
+              The other substitutes are licensed private data and text written by models (step 1.3).
+            sources:
+              - villalobos
+              - muennighoff2023
+            side:
+              nums:
+                - - About 300 trillion
+                  - tokens of usable public text (Epoch AI, 2024)
+                - - 100 to 1,000 trillion
+                  - the 90% range on that estimate
+                - - 2026 to 2032
+                  - when training sets are projected to reach it
+                - - 4 passes
+                  - over the same data cost almost nothing in one 2023 study
+  - id: overfit
+    kind: step
+    title: Watch for memorization
+    summary: Compare loss on the training text with loss on held-out text.
+    body: |-
+      Falling loss on the training data is not proof of learning. The model might be memorizing.
+
+      So builders also track loss on the **held-out** text from stage 2. While both curves fall together, the model is learning patterns that generalize. If training loss keeps falling while held-out loss stalls or rises, it is **overfitting**: memorizing its lessons.
+
+      In single-pass pre-training this is rare. In small fine-tuning runs (stage 8) it is the main hazard.
+    side:
+      fig: curve
+    cards: []
+  - id: base
+    kind: step
+    title: Collect the base model
+    summary: The result continues documents. It does not yet answer questions.
+    body: |-
+      What comes out of pre-training is a **base model**. Give it the start of any document and it writes a plausible continuation in the same style: news, code, poetry, forum arguments.
+
+      It is not an assistant. Ask it a question and it may answer, ask another question, or write the rest of the web page it imagines the question came from.
+
+      All the knowledge is there. The manners are not. That is stage 8.
+    side:
+      ex:
+        - A base model continues the pattern
+        - |-
+          Prompt:
+            What is the capital of France?
+
+          A base model might continue:
+            What is the capital of Germany?
+            What is the capital of Spain?
+            Answers on page 47.
+
+          It saw a quiz, so it wrote more quiz.
+    cards:
+      - id: in-context
+        kind: detail
+        tag: Why it matters
+        title: Learning from the prompt alone
+        body: |-
+          A striking property of pre-trained models: show them a few examples of a task in the prompt and they often continue the pattern correctly.
+
+          This is **in-context learning**. No weights change. The model recognizes what kind of document it is in and carries on.
+
+          It was the headline result of the GPT-3 paper, and it is why prompting works. It also means behavior depends heavily on whatever is placed in front of the model, which stage 11 turns into both a design tool and a security problem.
+        sources:
+          - brown2020
+        side:
+          ex:
+            - A few-shot prompt
+            - |-
+              sea -> mer
+              sky -> ciel
+              book -> livre
+              bridge ->
+
+              A capable base model continues
+              with "pont". No one trained it on
+              this exact task. It inferred the
+              pattern from three examples.

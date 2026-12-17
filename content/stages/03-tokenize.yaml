@@ -1,0 +1,198 @@
+# Stage 3: Tokenize. Phase: Data.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: tokenize
+kind: stage
+title: Tokenize
+summary: Chop text into pieces and give each piece a number.
+body: |-
+  Before a model can learn from text, the text has to be broken into small standard pieces, and each piece given a number. That is **tokenizing**. It is needed because a neural network does arithmetic, and arithmetic needs numbers.
+
+  The pieces are called **tokens**: whole words, parts of words, single characters or punctuation marks. Each is replaced by its number, the **token ID**, from a fixed list called the **vocabulary**, which holds tens of thousands to a few hundred thousand entries.
+
+  In English a token averages about three quarters of a word. Context limits and prices are counted in tokens.
+side:
+  io:
+    - Curated text
+    - Long sequences of integers called token IDs
+  lens: Tokenizers are fitted to the training mix. Text in under-represented languages and scripts breaks into more pieces, so the same model reads less of it, charges more for it, and handles it worse.
+cards:
+  - id: units
+    kind: step
+    title: Pick the unit
+    summary: Why models read word pieces, not whole words or single letters.
+    body: |-
+      A **token** is the unit of text a model reads and writes. Builders must choose how big that unit is. **Whole words** seem natural but fail in practice. The vocabulary never closes: names, typos, new coinages and every inflected form would each need an entry.
+
+      **Single characters** handle anything but make sequences several times longer, and each unit carries little meaning.
+
+      **Subwords** split the difference. Common words stay whole. Rare words break into reusable pieces, so [[unhelpfulness]] can be built from [[un]], [[help]], [[ful]] and [[ness]].
+    side:
+      tbl:
+        h:
+          - Unit
+          - Vocabulary
+          - Sequences
+          - New words
+        r:
+          - - Characters
+            - Hundreds
+            - Very long
+            - Always handled
+          - - Whole words
+            - Millions
+            - Short
+            - Fail
+          - - Subwords
+            - 30,000 to 250,000
+            - Moderate
+            - Built from pieces
+    cards: []
+  - id: bpe
+    kind: step
+    title: Learn the vocabulary
+    summary: Byte-pair encoding builds tokens by merging frequent pairs.
+    body: |-
+      The vocabulary is not designed by linguists. It is learned from the corpus by a simple counting procedure called **byte-pair encoding** (BPE).
+
+      Start with single characters. Count every adjacent pair across the corpus. Merge the most frequent pair into a new token. Repeat tens of thousands of times.
+
+      Frequent strings such as [[the]] quickly become single tokens. Rare strings stay in pieces. Drag the slider to watch it happen.
+    sources:
+      - sennrich2015
+    side:
+      fig: bpe
+      plain:
+        - "A stenographer invents one squiggle for “the”, then one for “ing”, because they come up constantly. BPE does the same with bytes: the most frequent pair earns its own symbol, over and over."
+        - A stenographer chooses by meaning. BPE only counts, so its pieces often cut across syllables and word roots.
+    cards:
+      - id: gpt2-vocab
+        kind: detail
+        tag: Numbers
+        title: Why GPT-2 has exactly 50,257 tokens
+        body: |-
+          GPT-2’s tokenizer starts from raw **bytes**, not letters. There are 256 possible byte values, and any text in any script is some sequence of them. So nothing is ever out of vocabulary.
+
+          On top of those 256, the builders ran 50,000 merges and added one special token that marks the end of a document.
+
+          GPT-3 reused the same vocabulary. Later models use larger ones, commonly 100,000 to 250,000 tokens.
+        side:
+          nums:
+            - - "256"
+              - starting tokens, one for each possible byte
+            - - 50,000
+              - merges learned from the corpus
+            - - "1"
+              - special end-of-text token
+            - - 50,257
+              - total vocabulary
+      - id: bpe-bias
+        kind: detail
+        tag: Why it matters
+        title: The vocabulary remembers its corpus
+        body: |-
+          Merges are earned by frequency, so the vocabulary is a fossil record of the training mix. Strings common in the corpus get compact single tokens. Everything else is spelled out in fragments.
+
+          An English-heavy corpus yields a vocabulary full of English words. A sentence in Hindi, Burmese or Amharic may then need several times as many tokens to say the same thing, which makes it slower, costlier and harder for the model to handle.
+        side:
+          note:
+            - Try this
+            - Paste a sentence in English and its translation into another language into any public tokenizer demo, and compare the token counts.
+      - id: bpe-code
+        kind: tech
+        tag: Code
+        title: BPE training in two dozen lines
+        body: |-
+          All of vocabulary learning is one loop: count every adjacent pair of symbols, merge the most frequent pair into a new symbol, repeat.
+
+          Run on four words with their counts, the first merges are [[es]], [[est]] and [[est_]], where the underscore marks the end of a word. The ending of “newest” and “widest” has become a single token after three merges, because it is the most repeated pattern in this tiny corpus.
+
+          Production tokenizers start from the 256 byte values and not from letters, so no input is ever out of vocabulary, and they run tens of thousands of merges. The loop is the same. This listing was run as shown.
+        sources:
+          - sennrich2015
+        side:
+          code:
+            - Python, standard library only
+            - |-
+              from collections import Counter
+              def train_bpe(word_counts, n_merges):
+                  # Each word starts as single characters plus an end-of-word mark.
+                  words = {tuple(w) + ("_",): c for w, c in word_counts.items()}
+                  vocab = []
+                  for _ in range(n_merges):
+                      pairs = Counter()
+                      for sym, count in words.items():
+                          for pair in zip(sym, sym[1:]):
+                              pairs[pair] += count          # count adjacent pairs
+                      a, b = max(pairs, key=pairs.get)      # the most frequent pair
+                      vocab.append(a + b)
+                      merged = {}
+                      for sym, count in words.items():      # rewrite every word
+                          out, i = [], 0
+                          while i < len(sym):
+                              hit = sym[i:i + 2] == (a, b)
+                              out.append(a + b if hit else sym[i])
+                              i += 2 if hit else 1
+                          merged[tuple(out)] = count
+                      words = merged
+                  return vocab
+              train_bpe({"low": 5, "lower": 2, "newest": 6, "widest": 3}, 6)
+              # ['es', 'est', 'est_', 'lo', 'low', 'ne']
+  - id: encode
+    kind: step
+    title: Encode text as IDs
+    summary: Apply the learned merges to turn any text into integers.
+    body: |-
+      **Encoding** turns text into the list of token numbers the model actually receives. With the vocabulary fixed, encoding is mechanical: split the text into bytes, then apply the learned merges in the order they were learned.
+
+      The output is a list of integers. From here on the model never sees letters, only IDs. Decoding reverses the lookup to turn generated IDs back into text.
+
+      Tokenization is lossless and repeatable. The same text always yields the same IDs.
+    side:
+      ex:
+        - GPT-2 tokenizer
+        - |-
+          Text:    Hello world
+          Tokens:  [Hello] [ world]
+          IDs:     15496   995
+
+          Note the space. It belongs to the
+          second token: " world" and "world"
+          are different tokens with
+          different IDs.
+    cards:
+      - id: not-words
+        kind: detail
+        tag: Common mistake
+        title: Tokens are not words
+        body: |-
+          Many odd failures trace back to tokenization.
+
+          A model may miscount the letters in a word because it sees the word as two or three chunks, not as letters. Long numbers split at arbitrary points, which makes digit-by-digit arithmetic harder than it should be. An unusual name may break into fragments that carry misleading associations.
+
+          When a model stumbles on something a child could do, ask first what the text looked like as tokens.
+        side:
+          myth:
+            - The model reads text the way I do, letter by letter and word by word.
+            - It reads opaque chunks. It is never shown the letters inside a token and has to work out spelling indirectly.
+  - id: special
+    kind: step
+    title: Add special tokens
+    summary: Reserve IDs for control signals that are not text.
+    body: |-
+      Some vocabulary entries stand for no text at all. They are **special tokens**: markers the builders insert to give structure.
+
+      The most basic one marks where a document ends, so the model learns that texts stop. Chat models add markers for who is speaking. Tool-using models add markers for calling a tool and reading its result.
+
+      They look minor here. In stage 8 they become the mechanism that turns a text predictor into an assistant.
+    side:
+      ex:
+        - Control tokens (names vary by model)
+        - |-
+          <|endoftext|>   the document ends here
+          <|system|>      instructions follow
+          <|user|>        the person speaks
+          <|assistant|>   the model speaks
+          <|tool|>        a tool result follows
+    cards: []

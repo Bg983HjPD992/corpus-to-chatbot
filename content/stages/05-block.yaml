@@ -1,0 +1,726 @@
+# Stage 5: Design the transformer. Phase: Model design.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: block
+kind: stage
+title: Design the transformer
+summary: The stack of blocks where each token consults the others, then processes the result.
+body: |-
+  The **transformer** is the main body of the model: everything between the embedding layer and the final prediction. It is a stack of identical **blocks**, 12 in the smallest GPT-2 and 96 in GPT-3. Each block does two things to the vector at every position.
+
+  **Attention** moves information between positions, so a token can take account of the others. A **feed-forward network** then processes each position on its own. Both add their output back into the stream.
+
+  After the last block, a readout step turns each vector into a prediction of the next token.
+
+  Like stage 4, this is a design: a recipe for arithmetic, filled with random numbers. It first runs on real tokens in stage 6.
+side:
+  io:
+    - The embedding width, plus choices of depth, heads and context length
+    - "An untrained network: billions of random weights, up to a trillion in the largest designs"
+  lens: This design has been public since 2017 and anyone can copy it. What separates builders is data, compute, engineering talent and know-how, which is where competition and controls concentrate.
+cards:
+  - id: attention
+    kind: step
+    title: Attend
+    summary: Each token gathers information from the tokens before it.
+    body: |-
+      For every position, attention asks: which earlier tokens matter to me right now, and what should I take from them?
+
+      Each token issues a **query** (what am I looking for?) and offers a **key** (what do I contain?) and a **value** (what will I pass along?). Queries are matched against keys. Strong matches get high weights, and each token receives a weighted blend of the others’ values.
+
+      Click a word to see where it looks.
+    sources:
+      - vaswani2017
+    further:
+      title: Transformer Explainer, Georgia Tech
+      url: https://poloclub.github.io/transformer-explainer/
+      why: "A live GPT-2 in the browser: type a sentence and watch attention compute."
+    side:
+      fig: attn
+      plain:
+        - A glance back. Reading “it” in a sentence, you look back to find what “it” refers to. Attention is that glance, taken by every token at once, with learned rules for where to look.
+        - A reader looks at one or two places. Attention takes a weighted blend of every earlier token.
+    cards:
+      - id: qkv
+        kind: detail
+        tag: Mechanism
+        title: Queries, keys and values
+        body: |-
+          The three roles come from three learned tables of weights. Each multiplies a token’s vector to produce its query, its key and its value.
+
+          A query and a key are compared by dot product. A large result means this key is what that query wants.
+
+          The whole operation is one line of matrix arithmetic, which is why it runs so well on graphics processors. What the queries look for is not programmed. Training discovers it.
+        sources:
+          - vaswani2017
+        side:
+          eq:
+            - |-
+              Attention(Q, K, V) =
+                softmax( Q·Kᵀ / √d ) · V
+            - - - Q, K, V
+                - every token’s query, key and value, stacked into tables
+              - - Q·Kᵀ
+                - "every query dotted with every key: a grid of match scores"
+              - - √d
+                - a constant that keeps the scores in a workable range
+              - - softmax
+                - turns each row of scores into weights that sum to 1
+              - - · V
+                - blends the values using those weights
+      - id: attn-example
+        kind: detail
+        tag: Worked example
+        title: Attention with small numbers
+        body: |-
+          Take three earlier tokens and a query, each with two numbers. Real models use 64 or more per head.
+
+          Dot each key with the query to get three scores, and scale them down. Softmax then converts scores to weights: exponentiate each one and divide by the total, so the largest score takes most of the weight.
+
+          Here “it” draws 87% of its update from “carrier”. The vector at “it” now carries information about what “it” refers to, and later layers can use that.
+        side:
+          ex:
+            - The token "it" looks back
+            - |-
+              query for "it":   q = [1, 2]
+
+              keys:  carrier   k = [1, 2]
+                     port      k = [2, 0]
+                     because   k = [-1, 0.5]
+
+              q·k:              5.00   2.00   0.00
+              divide by √2:     3.54   1.41   0.00
+              softmax:          0.87   0.10   0.03
+
+              update = 0.87 × value(carrier)
+                     + 0.10 × value(port)
+                     + 0.03 × value(because)
+      - id: mask
+        kind: detail
+        tag: Mechanism
+        title: The causal mask
+        body: |-
+          When the task is to predict the next token, a position must not see the answer. So attention is **masked**: each token may look at itself and at earlier tokens, never later ones.
+
+          Mechanically, scores for future positions are set to negative infinity before softmax, which makes their weights exactly zero.
+
+          The payoff is efficiency. One pass over a 1,000-token passage yields 1,000 separate predictions, each made with only its own past in view. Every position is a training example.
+        side:
+          fig: mask
+      - id: why-attention
+        kind: detail
+        tag: Why it matters
+        title: Why this design won
+        body: |-
+          Before 2017, language models read one token at a time and carried a single running summary forward. Information from far back faded, and the strict sequence could not be split across processors.
+
+          Attention removed both limits. Any token can reach any earlier token in one step, however far back. And all positions are computed at once.
+
+          That second property let the design absorb the huge growth in processor power that followed. The architecture worked better, and it also scaled.
+        sources:
+          - vaswani2017
+        side:
+          note:
+            - Parallel in two senses
+            - Logically, no position waits on another. Physically, the arithmetic for all of them runs at the same moment on thousands of processor cores.
+  - id: heads
+    kind: step
+    title: Use many heads
+    summary: Run several attention operations side by side, each looking for something different.
+    body: |-
+      One attention operation can track one kind of relationship. Language has many at once: grammar, reference, topic, position.
+
+      So each block runs many attention **heads** in parallel. Each has its own query, key and value tables and works in a small slice of the vector. Their outputs are joined and added to the stream.
+
+      Heads specialize during training without being told to.
+    sources:
+      - brown2020
+    side:
+      nums:
+        - - 12 heads of 64
+          - numbers each, per layer, in GPT-2 small
+        - - 96 heads of 128
+          - numbers each, per layer, in GPT-3
+        - - 9,216
+          - attention heads in GPT-3 in total
+      plain:
+        - A staff reading the same cable. One officer tracks who did what, another the dates, another the tone. Each files a short note, and the notes are combined.
+        - Nobody assigns the specialties. They emerge in training, and many heads do several jobs or none anyone can name.
+    cards:
+      - id: head-roles
+        kind: detail
+        tag: In practice
+        title: What heads have been found doing
+        body: |-
+          Researchers who dissect trained models have found heads with recognizable jobs. Some attend to the previous token. Some link a pronoun to the noun it stands for. Some match a closing bracket to its opener.
+
+          Some find an earlier occurrence of the current pattern and copy what came next, a simple mechanism behind the model’s ability to pick up a format from examples.
+
+          This field is called **interpretability**. It can explain small pieces of a model’s behavior. It cannot yet explain most of it.
+        sources:
+          - olsson2022
+        side:
+          note:
+            - Caution
+            - These findings come from taking models apart after training. Many heads do several jobs, or none that researchers can name.
+      - id: kv-heads
+        kind: detail
+        tag: Mechanism
+        title: Fewer key and value heads
+        body: |-
+          While generating, a model keeps the keys and values of every earlier token so it need not recompute them (step 10.1). In the original design each head stores its own. For long contexts that store becomes the main cost of serving.
+
+          **Grouped-query attention** keeps all the query heads but lets groups of them share one set of keys and values. Quality stays close to the original and the store shrinks several-fold.
+
+          All three 2026 models in step 5.7 share keys and values this way.
+        sources:
+          - ainslie2023
+          - dsv2
+        side:
+          tbl:
+            h:
+              - Design
+              - Keys and values kept per token
+            r:
+              - - Multi-head (2017)
+                - One set per head
+              - - Multi-query (2019)
+                - One set, shared by every head
+              - - Grouped-query (2023)
+                - One set per group of heads
+              - - Latent attention (2024)
+                - One small vector, expanded when used
+          cap: "As listed in the gallery: Amazon Ergo has 64 query heads and 8 key-value heads. Qwen4’s attention layers have 16 and 2."
+          srcside: 1
+        cards:
+          - id: kv-bytes
+            kind: tech
+            tag: Numbers
+            title: The cache in bytes
+            body: |-
+              The cache holds one key vector and one value vector per token, per layer, per key-value head. Its size is a product of six numbers.
+
+              Take a model with 80 layers, 64 query heads of width 128, 16-bit numbers and a context of 131,072 tokens.
+
+              With one key-value head per query head, a single conversation’s cache is 344 GB. Sharing eight key-value heads brings it to 43 GB. Caching one latent of 576 numbers per layer brings it to 12 GB.
+
+              Each token generated requires reading this store. That is why serving speed tracks memory, and why the newer designs spend their effort here.
+            side:
+              math:
+                k:
+                  - \text{bytes}=2\times B\times N\times L\times H_{kv}\times d_k\times\text{bytes per number}
+                dl:
+                  - - $B$
+                    - sequences served at once
+                  - - $N$
+                    - tokens in context
+                  - - $L$
+                    - layers
+                  - - $H_{kv}$
+                    - key-value heads, each of width $d_k$
+              tbl:
+                h:
+                  - Design
+                  - Numbers per token and layer
+                  - Per token
+                  - At 131,072 tokens
+                r:
+                  - - Multi-head, 64 KV heads
+                    - 16,384
+                    - 2.62 MB
+                    - 343.6 GB
+                  - - Grouped, 8 KV heads
+                    - 2,048
+                    - 328 KB
+                    - 43.0 GB
+                  - - Latent, 512 + 64
+                    - "576"
+                    - 92 KB
+                    - 12.1 GB
+              cap: "One sequence. The weights come on top: 70 GB for 70 billion parameters at one byte each. Even the smallest case then exceeds a single 80 GB chip."
+          - id: mla
+            kind: tech
+            tag: Mechanism
+            title: "Latent attention: cache one small vector"
+            body: |-
+              Multi-head latent attention, introduced in DeepSeek-V2, stores neither keys nor values. It projects each token’s state down to one small **latent** vector and caches that. Keys and values for every head are produced from the latent by two up-projections.
+
+              Rotary position encoding does not survive the compression, so a small separate key carries position.
+
+              In DeepSeek-V2 the latent has 512 numbers and the position key 64, against 128 for each of many heads in the standard layout. Its authors report quality above standard multi-head attention at that cache size.
+            sources:
+              - dsv2
+            side:
+              math:
+                t: Multi-head latent attention
+                k:
+                  - c_t=W^{DKV}h_t\in\mathbb{R}^{d_c},\qquad k_t=W^{UK}c_t,\qquad v_t=W^{UV}c_t
+                dl:
+                  - - $h_t$
+                    - the token’s state, of width d
+                  - - $c_t$
+                    - the cached latent, far smaller than heads × head width
+                  - - $W^{UK},\,W^{UV}$
+                    - up-projections, which can be merged into neighboring matrices when serving
+              nums:
+                - - 512 + 64
+                  - numbers cached per token and layer in DeepSeek-V2
+                - - 2.25 groups
+                  - the grouped-query equivalent, per its authors
+  - id: mlp
+    kind: step
+    title: Process each token
+    summary: A feed-forward network transforms every position on its own.
+    body: |-
+      After attention gathers context, the **feed-forward network** works on each position separately. It widens the vector to four times its size, applies a simple bend called a **nonlinearity**, and narrows it back.
+
+      If attention is tokens talking to each other, this step is each token digesting what it heard. Evidence suggests much of a model’s recall of facts happens here.
+
+      It is also where most of the weights are.
+    side:
+      fig: act
+      plain:
+        - Attention is the meeting, where positions exchange information. The feed-forward network is the desk work afterward, done alone.
+        - The desk work is one fixed calculation, identical at every position.
+    cards:
+      - id: nonlinear
+        kind: detail
+        tag: Mechanism
+        title: Why the bend matters
+        body: |-
+          Multiplying by a table of weights is a **linear** step, and a chain of linear steps collapses into a single one. A hundred such layers would be no more capable than one.
+
+          The fix is to insert a bend between them. The simplest, ReLU, zeroes out negative numbers. GELU, used in GPT models, is a smooth version of the same idea.
+
+          With bends in place, stacked layers can represent curves, thresholds and combinations, and depth becomes useful. Every neural network depends on this.
+        side:
+          ex:
+            - Two common nonlinearities
+            - |-
+              ReLU(x) = x    if x is positive
+                        0    otherwise
+
+              GELU(x) = x × (share of a bell
+                             curve lying below x)
+
+              GELU(-2) = -0.05
+              GELU( 0) =  0.00
+              GELU( 1) =  0.84
+              GELU( 3) =  3.00
+      - id: two-thirds
+        kind: detail
+        tag: Numbers
+        title: Where the weights are
+        body: |-
+          Attention gets the publicity, but the feed-forward network holds two thirds of each block.
+
+          A block’s attention uses four tables of size d × d: query, key, value and output. The feed-forward network uses two tables of size d × 4d. That is 4d² against 8d².
+
+          For GPT-3, with d = 12,288, each block has about 604 million attention weights and 1.21 billion feed-forward weights. Multiply by 96 blocks and nearly all 175 billion parameters are accounted for.
+        side:
+          nums:
+            - - 4 × d²
+              - weights in a block’s attention tables
+            - - 8 × d²
+              - weights in its feed-forward network
+            - - Two thirds
+              - of each block is feed-forward
+            - - 1.81 billion
+              - weights per block in GPT-3
+        cards:
+          - id: gated-ffn
+            kind: tech
+            tag: Math
+            title: Gated feed-forward layers
+            body: |-
+              The GPT-2 feed-forward layer uses two matrices with a nonlinearity between them. Many models since 2023 use a **gated** form with three: one path is passed through the nonlinearity and then multiplies the other, element by element.
+
+              To hold the weight count level, the hidden width is usually cut from 4d to 8d/3, which again gives 8d².
+
+              The gated form is common, not universal. As drawn in the gallery, Gemma 4 uses a gated layer at the full 4d, giving 12d². Amazon Ergo’s experts use an ungated layer with a squared-ReLU nonlinearity.
+            sources:
+              - shazeer2020
+            side:
+              math:
+                k:
+                  - \operatorname{FFN}(x)=W_2\,\sigma(W_1x)
+                  - \operatorname{SwiGLU}(x)=W_{\text{down}}\big(\operatorname{SiLU}(W_{\text{gate}}\,x)\odot W_{\text{up}}\,x\big)
+                  - 3\times d\times\tfrac{8}{3}d\;=\;8d^2
+                dl:
+                  - - $\odot$
+                    - element-by-element multiplication
+                  - - $\operatorname{SiLU}(z)$
+                    - $z\,\sigma(z)$, a smooth nonlinearity
+              cap: "Gemma 4 (31B), as drawn in the gallery: input width 5,376, hidden width 21,504, a ratio of 4."
+  - id: residual
+    kind: step
+    title: Add, then normalize
+    summary: Shortcuts and rescaling keep a hundred layers trainable.
+    body: |-
+      Two pieces of plumbing make deep stacks work.
+
+      **Residual connections**: each sublayer’s output is added to its input, not substituted for it. The original signal always has a direct path up the stack.
+
+      **Layer normalization**: before each sublayer, the vector is rescaled to a standard size, so numbers neither blow up nor shrink away across dozens of layers.
+
+      The diagram shows one complete block.
+    side:
+      fig: blockfig
+      plain:
+        - Tracked changes. Each layer proposes an edit to a running document, so the original survives and a bad edit does limited damage.
+        - The edits are numbers added together, and cannot be rejected one by one later.
+    cards:
+      - id: shortcuts
+        kind: detail
+        tag: Why it matters
+        title: Why deep networks need shortcuts
+        body: |-
+          Training works by sending a correction signal backward from the output to every weight (stage 6). In a plain stack, that signal is multiplied at every layer and tends to fade to nothing before it reaches the early ones. They stop learning.
+
+          A residual connection gives the signal a path that skips the multiplication. Corrections reach the first layer almost as strongly as the last.
+
+          Without this, GPT-3’s 96 blocks could not be trained at all.
+        sources:
+          - he2015
+        side:
+          note:
+            - Lineage
+            - Residual connections came from image recognition in 2015, where they first allowed networks more than a hundred layers deep.
+        cards:
+          - id: norms
+            kind: tech
+            tag: Mechanism
+            title: Where the normalization goes
+            body: |-
+              The 2017 transformer normalized after each sublayer’s output was added back, which made deep stacks hard to train. GPT-2 moved the operation inside the branch, before the sublayer, leaving the main path untouched. That **pre-norm** layout made hundred-layer models routine.
+
+              As drawn in the gallery, Gemma 4 and Amazon Ergo normalize both before and after each sublayer.
+
+              The operation itself is now usually **RMSNorm**, which divides by the vector’s root-mean-square size and skips the mean-centering of the original. All three 2026 designs in step 5.7 also normalize queries and keys before comparing them, which bounds the attention scores.
+            sources:
+              - zhang2019
+            side:
+              math:
+                k:
+                  - \text{2017:}\quad x_{l+1}=\operatorname{Norm}\big(x_l+f(x_l)\big)
+                  - \text{GPT-2:}\quad x_{l+1}=x_l+f\big(\operatorname{Norm}(x_l)\big)
+                  - \text{Both:}\quad x_{l+1}=x_l+\operatorname{Norm}\big(f(\operatorname{Norm}(x_l))\big)
+                  - \operatorname{RMSNorm}(x)=\frac{x}{\sqrt{\frac{1}{d}\sum_{i}x_i^{2}+\epsilon}}\odot\gamma
+                dl:
+                  - - $f$
+                    - "the sublayer: attention or feed-forward"
+                  - - $\gamma$
+                    - a learned scale for each of the d numbers
+  - id: stack
+    kind: step
+    title: Stack the blocks
+    summary: Repeat the block dozens of times. Depth and width set the model’s size.
+    body: |-
+      One block makes a modest adjustment. Capability comes from stacking: each block works on the output of the one before, so later blocks operate on increasingly abstract descriptions of the text.
+
+      The designer’s main choices are **depth** (number of blocks), **width** (numbers per token) and **context length** (how many tokens can be seen at once). Together they fix the parameter count and the cost of everything that follows.
+    sources:
+      - brown2020
+    further:
+      title: LLM Visualization, by Brendan Bycroft
+      url: https://bbycroft.net/llm
+      why: A small GPT in three dimensions that you can rotate and step through one operation at a time.
+    side:
+      nums:
+        - - 12 layers, 768 wide
+          - "GPT-2 small: 124 million parameters"
+        - - 48 layers, 1,600 wide
+          - "GPT-2 XL: 1.56 billion"
+        - - 96 layers, 12,288 wide
+          - "GPT-3: 175 billion"
+    cards:
+      - id: whole-model
+        kind: detail
+        tag: Figure
+        title: A whole model on one page
+        body: |-
+          This is GPT-2 XL from 2019, as drawn by Sebastian Raschka. Read it from the bottom up: it is stages 4 and 5 in order.
+
+          Token IDs enter, pick up their embeddings and then their positions. They pass through the blue block 48 times: normalize, attend, add; normalize, feed forward, add. A final normalization and the output layer turn each vector into a score for every token in the vocabulary.
+
+          “Tied” means the output layer reuses the embedding table. Dropout is a training aid that randomly silences some values.
+        sources:
+          - raschka2026
+        side:
+          img:
+            - gpt2xl
+            - "Architecture diagram of GPT-2 XL: tokenized text passes through a token embedding layer, a positional embedding layer and dropout, then through a block repeated 48 times containing layer normalization, masked multi-head attention with 25 heads, and a feed-forward network, each with a residual connection, then a final layer normalization and a tied output layer over a 50k vocabulary. Embedding dimension 1,600, hidden dimension 6,400, context 1,024 tokens."
+      - id: param-count
+        kind: detail
+        tag: Try it
+        title: Count the parameters
+        body: |-
+          A model’s **parameters**, also called weights, are all the numbers that training can adjust: the embedding table plus every table in every block.
+
+          The count follows from depth, width and vocabulary. Use the presets to rebuild published models, then change a setting and watch what moves.
+
+          Width matters most, because the count grows with its square.
+        side:
+          fig: params
+      - id: window
+        kind: detail
+        tag: Numbers
+        title: The context window
+        body: |-
+          The **context window** is the most tokens the model can take in at once: its entire field of view. Anything outside it does not exist for the model.
+
+          Windows have grown from about two pages of text to several books. The obstacle is cost: every token attends to every earlier one, so doubling the length quadruples the work.
+
+          A long window is not careful reading. Models use the start and end of a long context better than the middle.
+        sources:
+          - brown2020
+        side:
+          nums:
+            - - 1,024
+              - tokens in GPT-2 (2019)
+            - - 2,048
+              - tokens in GPT-3 (2020)
+            - - 100,000s to 1 million+
+              - tokens in current models
+            - - n²
+              - token pairs for attention to score
+        cards:
+          - id: flash
+            kind: tech
+            tag: Mechanism
+            title: Exact attention without the n × n table
+            body: |-
+              Written naively, attention builds a table of scores for every pair of tokens, stores it, reads it back for the softmax and stores it again. At 131,072 tokens, one head’s table is 34 GB in 16-bit numbers, and 64 heads need 2.2 TB.
+
+              **FlashAttention** (2022) never builds the table. It loads small blocks of queries, keys and values into fast on-chip memory, and keeps a running maximum and a running sum so that the softmax can be completed block by block.
+
+              The result is exact. Memory grows with n, not n², and the method is faster in practice because far less data moves to and from the chip’s main memory.
+            sources:
+              - dao2022
+            side:
+              math:
+                t: A running softmax over blocks of keys
+                k:
+                  - m'=\max(m,\tilde m)
+                  - \ell'=e^{\,m-m'}\,\ell+\textstyle\sum_j e^{\,\tilde s_j-m'}
+                  - O'=e^{\,m-m'}\,O+e^{\,\tilde S-m'}\,\tilde V
+                dl:
+                  - - $m$
+                    - largest score seen so far in this row
+                  - - $\ell$
+                    - running sum of exponentials
+                  - - $O$
+                    - running weighted sum of values; the answer is $O/\ell$ after the last block
+                  - - $\tilde S,\,\tilde V$
+                    - scores and values for the block now in fast memory
+  - id: unembed
+    kind: step
+    title: Read out a prediction
+    summary: Turn the final vector into a probability for every token in the vocabulary.
+    body: |-
+      After the last block, each position’s vector is compared against the vocabulary table, producing one score per token. These raw scores are called **logits**.
+
+      A function called **softmax** converts the scores into probabilities that sum to 1.
+
+      This is the model’s entire output: for each position, a probability for every possible next token. Training (stage 6) grades these probabilities. Generation (stage 10) samples from them.
+    side:
+      flow:
+        - Take the final vector at a position
+        - Compare it with every row of the vocabulary table
+        - "Result: one score, or logit, per token"
+        - Softmax turns the scores into probabilities
+        - Those probabilities are the prediction
+    cards:
+      - id: softmax
+        kind: detail
+        tag: Worked example
+        title: Softmax with three numbers
+        body: |-
+          Softmax does two things. It makes every score positive by exponentiating it, and it divides by the total so the results sum to 1.
+
+          Exponentiation exaggerates gaps. A logit that is one unit higher gets about 2.7 times the probability. So modest differences in score become decisive differences in likelihood.
+
+          The same function appears inside attention, where it turns match scores into weights.
+        side:
+          ex:
+            - From scores to probabilities
+            - |-
+              logits:         2.0     1.0     0.1
+
+              exponentiate:   7.39    2.72    1.11
+              sum:            11.21
+
+              divide by sum:  0.659   0.242   0.099
+
+              Check:  0.659 + 0.242 + 0.099 = 1
+      - id: untrained
+        kind: detail
+        tag: Numbers
+        title: What an untrained model predicts
+        body: |-
+          At this point the machine is complete and knows nothing. Its weights are small random numbers.
+
+          Feed it any text and the output is close to a uniform guess: each of the 50,257 tokens gets about the same tiny probability. Generating from it produces noise.
+
+          The architecture is an empty form. Everything a model knows is put there by the next stage.
+        side:
+          nums:
+            - - 1 in 50,257
+              - chance given to every token, right or wrong
+            - - "10.82"
+              - "loss at the start: the natural log of 50,257"
+            - - Random
+              - all 124 million weights in GPT-2 small
+  - id: evolution
+    kind: step
+    title: Compare 2019 with 2026
+    summary: The outline has survived. Almost every part inside it has been swapped.
+    body: |-
+      Set GPT-2 beside models released in 2026 and the outline is the same: embed the tokens, run a stack of blocks, read out a prediction. That part of the 2017 design has held.
+
+      Inside the blocks, nearly everything has been replaced. Position tables gave way to rotation. Full attention gave way to mixes of short-range and long-range attention, and in some models to cheaper layers that are not attention at all. The single feed-forward network became hundreds of specialists, with only a few consulted for each token.
+
+      Context windows grew up to a thousandfold.
+    sources:
+      - vaswani2017
+      - raschka2026
+    side:
+      tbl:
+        h:
+          - ""
+          - GPT-2 XL, 2019
+          - Three models, 2026
+        r:
+          - - Blocks
+            - "48"
+            - 40 to 64
+          - - Width
+            - 1,600
+            - 2,048 to 8,192
+          - - Vocabulary
+            - 50,257
+            - About 250,000
+          - - Context
+            - 1,024 tokens
+            - Up to 1 million
+          - - Position
+            - Learned table
+            - Rotation
+          - - Feed-forward
+            - One network
+            - Up to 256 experts
+          - - Mixing tokens
+            - Full attention
+            - Attention plus cheaper layers
+          - - Normalization
+            - Layer norm, before each sublayer
+            - RMSNorm, often before and after
+          - - Keys and values
+            - One set per head
+            - Shared across heads
+      cap: Specifications as drawn in Sebastian Raschka’s LLM Architecture Gallery.
+    cards:
+      - id: gemma4
+        kind: detail
+        tag: Dense design, 2026
+        title: "Gemma 4: the same shape, refined"
+        body: |-
+          Google’s Gemma 4 is a **dense** model: every weight is used for every token, as in GPT-2. The outline is the same too. What changed is inside the block.
+
+          Five of every six layers attend only to a short window of nearby tokens. The sixth sees everything. That cuts the cost of long contexts.
+
+          Position comes from rotation, with no position table. Normalization runs before and after each sublayer. The vocabulary is five times GPT-2’s and the context window 256 times longer.
+        sources:
+          - raschka2026
+        side:
+          img:
+            - gemma4
+            - "Architecture diagram of Gemma 4 (31B): a block repeated 60 times with RMSNorm before and after each sublayer, attention that mixes sliding-window and global layers in a 5 to 1 ratio with grouped-query attention, QK-Norm and rotary position encoding, and a gated feed-forward module with GELU. Embedding dimension 5,376, intermediate dimension 21,504, vocabulary 262k, context 262,144 tokens, tied output layer."
+      - id: ergo
+        kind: detail
+        tag: Mixture of experts, 2026
+        title: "Amazon Ergo: a trillion weights, 5% used"
+        body: |-
+          Amazon’s Ergo holds 1.1 trillion weights and uses about 55 billion of them, 5%, on any one token. This is a **mixture of experts**.
+
+          In all but the first block, the single feed-forward network is replaced by 256 smaller ones. A router picks eight for the token at hand, and one shared expert always runs. The rest sit idle.
+
+          So the model can store far more than it computes with at each step. The cost moves from processing to memory: all 1.1 trillion weights still have to be loaded.
+        sources:
+          - raschka2026
+        side:
+          img:
+            - ergo
+            - "Architecture diagram of Amazon Ergo (1.1T-A55B): a block repeated 64 times with grouped-query and sliding-window attention in a 3 to 1 ratio, learned residual gates, and a mixture-of-experts layer in which a router selects 8 of 256 feed-forward experts plus 1 shared expert. 55 billion of 1.1 trillion parameters are active per token. Embedding width 8,192, vocabulary 262,144, context 1 million tokens."
+        cards:
+          - id: moe-routing
+            kind: tech
+            tag: Math
+            title: Routing tokens to experts
+            body: |-
+              In a mixture-of-experts layer, a **router** scores every expert for the current token and the top few are run. Their outputs are combined, weighted by score. A shared expert that every token uses is often added.
+
+              Left alone, training sends most tokens to a few early favorites and the rest never learn. Early designs added the penalty in the third line for uneven use, at some cost to quality. DeepSeek-V3 instead adjusts a per-expert bias that affects only which experts are selected, not how their outputs are weighted.
+
+              As listed in the gallery, Ergo’s router uses a sigmoid score and picks 8 of 256 experts, plus one shared.
+            sources:
+              - dsv3
+              - raschka2026
+            side:
+              math:
+                k:
+                  - s=\operatorname{softmax}(W_r\,x)\ \text{or}\ \sigma(W_r\,x),\qquad\mathcal{T}=\operatorname{TopK}(s,K)
+                  - y=\sum_{e\,\in\,\text{shared}}\operatorname{FFN}_e(x)+\sum_{i\in\mathcal{T}}g_i\,\operatorname{FFN}_i(x)
+                  - \mathcal{L}_{\text{aux}}=\alpha\,E\sum_{i=1}^{E}f_i\,P_i
+                dl:
+                  - - $W_r$
+                    - "the router: one row of weights per expert"
+                  - - $g_i$
+                    - the weight on expert i’s output, from its score
+                  - - $f_i$
+                    - the share of tokens sent to expert i
+                  - - $P_i$
+                    - the router’s average probability for expert i
+      - id: qwen4
+        kind: detail
+        tag: Hybrid design, 2026
+        title: "Qwen4: most layers are not attention"
+        body: |-
+          Alibaba’s Qwen4 is a **hybrid**. In three of every four blocks there is no attention. A layer called Gated DeltaNet takes its place, keeping a fixed-size running memory instead of looking back at every earlier token.
+
+          Every fourth block still attends, but sparsely: to selected chunks of the past, not all of it.
+
+          The motive is cost at a million tokens of context. In spirit it is a partial return to the running summary that attention displaced in 2017, now used alongside attention. Qwen4 also uses a mixture of experts.
+        sources:
+          - raschka2026
+        side:
+          img:
+            - qwen4
+            - "Architecture diagram of Qwen4 (35B-A3B): a block repeated 40 times in which the sequence layer is either Gated DeltaNet or Qwen Sparse Attention in a 3 to 1 ratio, with gated residual reads and writes across 4 parallel residual branches and a mixture-of-experts layer using 8 routed experts plus 1 shared out of 256. Insets show the sparse attention pattern over micro-blocks of tokens and the gated residual mechanism. Embedding dimension 2,048, vocabulary 248k, context 1 million tokens."
+        cards:
+          - id: linear-attn
+            kind: tech
+            tag: Math
+            title: Attention with a fixed-size memory
+            body: |-
+              Standard attention compares each new token with every stored key, so its cache grows with the context. Remove the softmax and the arithmetic can be regrouped, as in the first line: the history collapses into one matrix of fixed size, updated as each token arrives.
+
+              Plain versions of this blur precise recall. **Gated DeltaNet** (2024), the third line, adds a decay gate that lets old content fade and a delta rule that erases what was stored under a key before writing the new value.
+
+              As listed in the gallery, 30 of Qwen4’s 40 blocks use Gated DeltaNet and 10 use attention, which keeps exact lookup available at a fraction of the cache.
+            sources:
+              - yang2024
+            side:
+              math:
+                k:
+                  - (QK^{\top})\,V\;\longrightarrow\;Q\,(K^{\top}V)
+                  - S_t=S_{t-1}+v_t\,k_t^{\top},\qquad o_t=S_t\,q_t
+                  - S_t=S_{t-1}\,\alpha_t\big(I-\beta_t\,k_t k_t^{\top}\big)+\beta_t\,v_t\,k_t^{\top}
+                dl:
+                  - - $S_t$
+                    - "the state: one matrix, the same size at any context length"
+                  - - $\alpha_t$
+                    - a decay gate between 0 and 1
+                  - - $\beta_t$
+                    - how strongly the new value is written

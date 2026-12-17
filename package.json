@@ -1,0 +1,27 @@
+{
+  "name": "corpus-to-chatbot",
+  "version": "1.0.0",
+  "description": "A zoomable map of how a large language model is built, from corpus to chatbot. One self-contained HTML page.",
+  "private": true,
+  "type": "module",
+  "license": "CC0-1.0",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:figures": "node tools/build.mjs --figures",
+    "check": "node tools/build.mjs --check",
+    "test": "node tests/layout.mjs && node tests/navigation.mjs && node tests/reading-aids.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
+    "js-yaml": "^4.3.3",
+    "katex": "^0.19.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

@@ -1,0 +1,318 @@
+# Stage 2: Clean and curate. Phase: Data.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: clean
+kind: stage
+title: Clean and curate
+summary: Strip out the junk and keep the text worth learning from.
+body: |-
+  The raw corpus is text gathered from across the internet and elsewhere, and most of it is noise: navigation menus, ads, spam, machine-generated filler, and the same article copied across a thousand sites.
+
+  **Cleaning** strips that noise out. **Curating** decides which of the remaining text is good enough to learn from. Both matter because a model learns from whatever it is given. Train it on junk and it wastes computing power and picks up bad habits.
+
+  It is unglamorous work, and data quality is widely regarded as one of the largest influences on how good the final model is.
+side:
+  io:
+    - A raw corpus full of markup, spam and repeats
+    - A curated corpus, split into training and held-out sets
+  lens: "Filtering is editorial policy applied by software at enormous scale. It is also an attack surface: anyone who can publish text where a crawler will find it gets a small vote on what the model learns."
+cards:
+  - id: extract
+    kind: step
+    title: Extract the text
+    summary: Strip pages down to the words a person would read.
+    body: |-
+      A web page is mostly not prose. It is markup, menus, cookie banners and tracking code wrapped around a few paragraphs. Extraction keeps the paragraphs.
+
+      Scanned books and PDFs go through optical character recognition, which adds errors of its own. Text is then normalized so that characters that look identical are stored identically, and each document is tagged with its language.
+    side:
+      flow:
+        - Fetch the raw page or file
+        - Remove markup, menus, ads and scripts
+        - Convert PDFs and scans to text
+        - Normalize characters and spacing
+        - Label the language
+    cards: []
+  - id: dedupe
+    kind: step
+    title: Remove duplicates
+    summary: Find exact and near-identical copies and keep one.
+    body: |-
+      **Deduplication** finds text that appears more than once and keeps a single copy. The web repeats itself: syndicated news, quoted posts, license boilerplate, scraped mirrors. Left in, repeats waste compute and distort the model’s sense of what is common.
+
+      **Exact** duplicates are caught by fingerprinting each document. **Near** duplicates, such as the same article under a different header, need fuzzier matching.
+
+      GPT-3’s builders ran this kind of fuzzy matching across their whole corpus.
+    side:
+      myth:
+        - A model stores its training text like a database.
+        - It stores statistical patterns in its weights. But text repeated many times can be memorized nearly word for word, which is one reason duplicates are removed.
+    cards:
+      - id: memorize
+        kind: detail
+        tag: Why it matters
+        title: Repetition causes memorization
+        body: |-
+          A passage seen once nudges the weights slightly. A passage seen ten thousand times can be reproduced exactly.
+
+          That is how models come to recite famous speeches and software licenses, and it is also how they can leak private data that happened to be copied widely.
+
+          Deduplication lowers the risk. It does not remove it, because some text really is everywhere.
+        sources:
+          - carlini2021
+          - carlini2022
+        side:
+          note:
+            - Seen in practice
+            - Researchers have extracted verbatim passages, including personal contact details, from released models by prompting them with the right opening words.
+        cards:
+          - id: extract-math
+            kind: tech
+            tag: Method
+            title: Measuring what a model memorized
+            body: |-
+              “Has it memorized?” became a procedure in 2021. Carlini and colleagues generated samples from GPT-2, ranked them by a membership test, and checked the top candidates against the training data.
+
+              The test asks whether the model finds a passage far more predictable than a reference does. Fluent text is easy for both. Memorized text is easy only for the model that saw it.
+
+              A 2022 follow-up measured what drives the effect: memorization rose with model size, with how often a passage was duplicated in the corpus, and with the length of the prompt used to draw it out.
+            sources:
+              - carlini2021
+              - carlini2022
+            side:
+              math:
+                t: A membership test
+                k:
+                  - \text{score}(x)=\frac{\log \mathrm{PPL}_{\text{model}}(x)}{\log \mathrm{PPL}_{\text{reference}}(x)}
+                dl:
+                  - - $\mathrm{PPL}$
+                    - "perplexity: how surprising the text is to a model (step 6.2)"
+                  - - reference
+                    - a smaller model, or an ordinary file compressor
+                  - - low score
+                    - the model finds $x$ far easier than it should, a sign that it has seen $x$
+              nums:
+                - - 600,000
+                  - samples generated from GPT-2
+                - - 1,800
+                  - most suspicious samples checked by hand
+                - - "604"
+                  - confirmed word for word in the training data
+                - - "46"
+                  - of those named an individual person
+      - id: minhash
+        kind: detail
+        tag: Mechanism
+        title: How near-duplicates are found
+        body: |-
+          Comparing every document with every other is impossible at web scale. A billion documents means half a billion billion pairs.
+
+          The standard shortcut is **MinHash**. Each document is reduced to a short numeric signature, built so that similar documents get similar signatures. Signatures are sorted into buckets, and only documents that share a bucket are compared directly.
+
+          The same family of techniques powers plagiarism detection and web search.
+        sources:
+          - broder1997
+        side:
+          flow:
+            - Break each document into overlapping runs of words
+            - Hash them and keep a short signature of the smallest values
+            - Similar signatures mean likely near-copies
+            - Compare only those candidates in full and drop the extras
+        cards:
+          - id: minhash-math
+            kind: tech
+            tag: Math
+            title: Why the smallest hash works
+            body: |-
+              Similarity between two documents is measured on sets: the share of their word runs that both contain. This is the **Jaccard similarity** $J$.
+
+              Hash every word run and keep only the smallest value. Two documents get the same smallest value exactly when the smallest hash in their union lies in their overlap, which happens with probability $J$. Each hash function is one coin toss weighted by the similarity, and one hundred of them estimate $J$ with a standard error of at most 0.05.
+
+              Banding then turns a gentle slope into a cliff, as the table shows. Near-copies are almost always caught, and unrelated pages are almost never compared.
+            sources:
+              - broder1997
+            side:
+              math:
+                t: Similarity, and the trick that estimates it
+                k:
+                  - J(A,B)=\frac{|A\cap B|}{|A\cup B|}
+                  - \Pr\big[\min h(A)=\min h(B)\big]=J(A,B)
+                  - \Pr[\text{compared}]=1-\big(1-J^{\,r}\big)^{b}
+                dl:
+                  - - $A,B$
+                    - the sets of word runs in two documents
+                  - - $h$
+                    - a random hash function; one hundred of them give one hundred independent trials
+                  - - $b,r$
+                    - the signature is cut into $b$ bands of $r$ values, and a pair is compared if any band matches exactly
+              tbl:
+                h:
+                  - True similarity $J$
+                  - Chance the pair is compared, with $b=20$ and $r=5$
+                r:
+                  - - "0.3"
+                    - 4.7%
+                  - - "0.5"
+                    - 47%
+                  - - "0.7"
+                    - 97.5%
+  - id: filter
+    kind: step
+    title: Filter for quality and safety
+    summary: Score every document and drop what falls below the bar.
+    body: |-
+      After deduplication, every document is scored and the weakest are dropped.
+
+      **Rule-based filters** come first. One widely used web corpus kept only lines ending in a full stop or question mark and dropped pages with fewer than three sentences. Others drop pages where one line repeats, as in error logs.
+
+      Trained **classifiers** then score what rules cannot: quality, spam, toxic or dangerous content.
+
+      Every threshold is a judgment call. Too loose, and the model learns from junk. Too strict, and it loses slang, dialect and dark fiction.
+    sources:
+      - - raffel2019
+        - section 2.2
+      - - llama3
+        - section 3.1.1
+    side:
+      flow:
+        - Rules drop stubs, repeated lines and pages that are not prose
+        - Classifiers score quality, spam and toxicity
+        - Scrubbers remove personal data such as phone numbers
+        - Illegal and prohibited content is removed
+        - People spot-check samples by hand
+      srcside: 1
+    cards:
+      - id: policy
+        kind: detail
+        tag: Why it matters
+        title: Every filter is a policy choice
+        body: |-
+          No filter is neutral. A toxicity classifier trained mostly on standard English tends to flag dialects and reclaimed slurs, removing the voices of the communities that use them. A quality filter tuned to encyclopedic prose discards informal speech.
+
+          These decisions are rarely published in detail, yet they shape what a model can discuss, in whose idiom, and what it treats as normal. They are worth asking a vendor about.
+        sources:
+          - sap2019
+          - dodge2021
+        side:
+          note:
+            - One filter, two users
+            - Dropping extremist forums makes a public chatbot safer. It leaves an analyst’s model unable to recognize the language it most needs to read. The right filter depends on who the model is for.
+      - id: poison
+        kind: detail
+        tag: Why it matters
+        title: Data poisoning
+        body: |-
+          An adversary does not need access to the lab. They need text placed where a crawler will collect it.
+
+          In 2025, researchers from the UK AI Security Institute, Anthropic and the Alan Turing Institute showed that about 250 crafted documents could implant a **backdoor**: a trigger phrase that makes the model misbehave. The number needed did not grow with the size of the model or its corpus.
+
+          The backdoor they tested was deliberately harmless. The finding is that the entry fee is a small, fixed number of documents, not a percentage of the internet.
+        sources:
+          - souly2025
+        side:
+          nums:
+            - - "250"
+              - planted documents were enough to implant a hidden trigger
+            - - 600 million to 13 billion
+              - "parameters: every model size tested"
+            - - 0.00016%
+              - of the largest model’s training tokens
+      - id: keep-harm
+        kind: detail
+        tag: The debate
+        title: Should the corpus include harmful text?
+        body: |-
+          Builders disagree about whether hateful or dangerous text should be removed before training.
+
+          **Keep it.** A model that has never seen abuse cannot recognize it, moderate it or refuse it sensibly. Removing toxic text has been shown to cost a model some of that ability.
+
+          **Remove it.** Safeguards added after training can be stripped by anyone who holds the weights (step 8.4). Knowledge that was never learned cannot be unlocked.
+
+          The two cases differ in kind. With hate speech, recognizing it is the skill wanted. With weapons, the knowledge itself is the hazard.
+        sources:
+          - longpre2023
+          - li2025
+          - obrien2025
+        side:
+          tbl:
+            h:
+              - Study
+              - What was filtered
+              - Result
+            r:
+              - - Longpre et al., 2023
+                - Toxic text
+                - Less toxic output, and worse at recognizing toxicity
+              - - Li et al., 2025
+                - The share of toxic text was varied
+                - More toxic text made toxic behavior easier to remove after training
+              - - O’Brien et al., 2025
+                - Dual-use biology
+                - Models resisted 10,000 steps of fine-tuning meant to restore the knowledge
+          cap: In the third study the filtered models could still use dangerous information placed in the prompt. Filtering is one layer of defense, not the whole of it.
+      - id: filter-rates
+        kind: tech
+        tag: Numbers
+        title: A good classifier still removes mostly good text
+        body: |-
+          Suppose 1 document in 100 is unwanted, and a classifier catches 95% of those while wrongly flagging 2% of the rest. It sounds accurate. Yet only 32% of what it removes deserved removal.
+
+          The cause is the base rate. Acceptable documents outnumber unwanted ones 99 to 1, so a small error rate on the large group swamps a high hit rate on the small one.
+
+          The wrongly removed text is not random. It is whatever most resembles the target: medical pages for a sexual-content filter, security research for a hacking filter, dialect for an abuse filter.
+        side:
+          math:
+            t: Share of removed documents that deserved it
+            k:
+              - \text{precision}=\frac{\pi\,r}{\pi\,r+(1-\pi)\,f}
+            dl:
+              - - $\pi$
+                - share of documents that are truly unwanted
+              - - $r$
+                - "recall: share of the unwanted that the classifier catches"
+              - - $f$
+                - "false-positive rate: share of acceptable documents it flags"
+          tbl:
+            h:
+              - False-positive rate $f$
+              - Precision
+              - Good documents removed, per 10 billion
+            r:
+              - - 2%
+                - 32%
+                - 198 million
+              - - 0.5%
+                - 66%
+                - 50 million
+              - - 0.1%
+                - 91%
+                - 10 million
+          cap: Illustrative rates with $\pi=1\%$ and $r=95\%$. They are not measurements of any real filter.
+  - id: split
+    kind: step
+    title: Hold some back
+    summary: Set aside text the model will never train on.
+    body: |-
+      Before training, a slice of the corpus is set aside and never shown to the model. During and after training, builders measure performance on this **held-out** set.
+
+      If the model does well on text it trained on but poorly on held-out text, it has memorized, not learned. The gap between the two is the basic health check of machine learning. It returns in stages 6 and 9.
+    side:
+      note:
+        - The exam analogy
+        - A student who saw the exam questions in advance can score perfectly and understand nothing. Held-out data is the unseen exam.
+    cards:
+      - id: contamination
+        kind: detail
+        tag: Common mistake
+        title: Test questions leak into training data
+        body: |-
+          Holding data out sounds simple. At web scale it is not.
+
+          Public test sets get copied into forums, tutorials and code repositories, which are then crawled into the next model’s corpus. The model has now seen the exam. Its score rises and its ability does not.
+
+          This is called **contamination**. It is why serious evaluators keep private test sets, write fresh questions, and treat any single published score with caution.
+        side:
+          myth:
+            - A high benchmark score proves capability.
+            - Only if the test items were not in the training data. Public benchmarks are posted, quoted and discussed online, where crawlers pick them up.

@@ -1,0 +1,212 @@
+# The history card: a timeline of milestones, a closing note, and four cards that go deeper.
+
+card:
+  id: history
+  title: Where this came from
+  summary: "From 1948 to now: ten milestones on the road to the chatbot."
+  side:
+    wide: 1
+    tag: Background
+milestones:
+  - when: "1948"
+    what: "Claude Shannon shows that English can be modeled statistically: predict the next letter or word from the ones before it."
+  - when: 1980s to 2000s
+    what: Models that count short word sequences drive speech recognition and machine translation. They predict the next word from the previous two or three.
+  - when: "2003"
+    what: Yoshua Bengio’s group trains a neural network to predict the next word, representing each word as a vector.
+  - when: "2013"
+    what: word2vec shows that vectors learned from raw text capture meaning. Similar words land close together.
+  - when: "2014"
+    what: Neural networks start translating whole sentences. “Attention” is introduced so the model can look back at the source text.
+  - when: "2017"
+    what: "“Attention Is All You Need” introduces the transformer: attention alone, with every position computed at once. It trains far faster on modern chips."
+  - when: "2018"
+    what: "GPT and BERT establish the recipe still in use: pre-train one large model on raw text, then adapt it to many tasks."
+  - when: 2019 to 2020
+    what: GPT-2, then GPT-3 at 175 billion parameters. The same design, scaled up, writes fluent text and picks up tasks from a few examples.
+  - when: "2022"
+    what: ChatGPT puts a fine-tuned model behind a chat window and reaches an estimated 100 million users in two months.
+  - when: Since
+    what: Larger models that also read images and audio, models trained to reason step by step, open-weight releases, and the newer designs in step 5.7.
+closing: "Three things changed between 2003 and 2022: the design (the transformer), the scale (data and chips), and the recipe (pre-train, then adapt). The task itself, predict the next word, did not."
+cards:
+  - id: h-counts
+    kind: detail
+    tag: Background, 1948 to 2013
+    title: Counting words, then mapping them
+    body: |-
+      A **language model** assigns a probability to the next word, given the words before it. The earliest ones counted. An **n-gram model** looks at the previous two or three words and asks how often each continuation followed them.
+
+      Counting cannot generalize. Seeing “the frigate sailed north” teaches such a model nothing about “the destroyer sailed north”.
+
+      From 2003, neural models gave each word a **vector**, a list of numbers learned from text. Words used in similar contexts end up with similar vectors, so what is learned about one carries over to its neighbors.
+    sources:
+      - shannon1948
+      - bengio2003
+      - mikolov2013
+    side:
+      tbl:
+        h:
+          - Approach
+          - How it predicts
+          - Where it stops
+        r:
+          - - N-grams, from 1948
+            - Counts of short word sequences
+            - Sees two to four words back, and shares nothing between similar words
+          - - Neural language model, 2003
+            - A learned vector per word, fed to a small network
+            - A fixed window of a few words
+          - - word2vec and GloVe, 2013 to 2014
+            - Vectors learned from which words appear together
+            - One vector per word, whatever the sentence
+      srcside: 1
+    cards:
+      - id: h-chain
+        kind: tech
+        tag: Math
+        title: The same task, written down
+        body: |-
+          Every model on this map, from 1948 to now, estimates the same quantity: the probability of a sequence, factored one token at a time. The first line is exact.
+
+          What has changed is how the history on the right of the bar is represented. An n-gram model cuts it to the last few words, as in the second line, and looks the answer up in a table.
+
+          The table is the problem. It needs a row for every possible history, and almost none are ever observed. Vectors, recurrence and attention are successive answers to one question: how to summarize a long history in a form that generalizes.
+        side:
+          math:
+            t: What every language model estimates
+            k:
+              - P(w_1,\dots,w_T)=\prod_{t=1}^{T}P(w_t\mid w_1,\dots,w_{t-1})
+              - P(w_t\mid w_1,\dots,w_{t-1})\;\approx\;P(w_t\mid w_{t-n+1},\dots,w_{t-1})
+            dl:
+              - - $w_t$
+                - the token at position t
+              - - $n$
+                - "the n-gram order: only the last n − 1 tokens are used"
+          nums:
+            - - 1.25 × 10¹⁴
+              - possible three-word histories for a 50,000-word vocabulary
+            - - Nearly all
+              - of them never occur in any corpus
+  - id: h-recurrence
+    kind: detail
+    tag: Background, 2014 to 2016
+    title: Reading in order, and the first attention
+    body: |-
+      A **recurrent network** reads a sentence one word at a time, keeping a running summary that it updates at each step. In 2014 two such networks were joined to translate: one compressed the source sentence into a single vector, and the other unpacked it.
+
+      Long sentences did not fit in one vector. The fix, also from 2014, let the second network look back at every position of the source and take a weighted average. That mechanism was named **attention**.
+
+      One weakness remained. Each step had to wait for the one before.
+    sources:
+      - sutskever2014
+      - bahdanau2014
+    side:
+      ex:
+        - Why the order of work mattered
+        - |-
+          # Recurrent network
+            word 1 -> word 2 -> ... -> word T
+            T steps, one after another
+
+          # Transformer (2017)
+            word 1, word 2, ... , word T
+            every pair compared in one step
+
+          A GPU is fast only when it can do
+          a great many multiplications at
+          the same time. The second layout
+          lets it.
+      srcside: 1
+    cards:
+      - id: h-complexity
+        kind: tech
+        tag: Numbers
+        title: What the 2017 paper traded
+        body: |-
+          A recurrent layer computes each summary from the one before, as in the formula. For n tokens that is n operations that cannot overlap, and information from the first token must survive n updates to reach the last.
+
+          Self-attention compares all pairs directly. Any two tokens are one step apart, and the whole layer is one large matrix operation.
+
+          The price is quadratic: work grows with the square of the length, where recurrence grows in a straight line. In 2017 that was a good trade, because sentences were short and chips rewarded parallel work. At a million tokens it is the main cost, which is why step 5.7 shows designs bringing a fixed-size summary back.
+        sources:
+          - vaswani2017
+        side:
+          tbl:
+            h:
+              - Layer type
+              - Work per layer
+              - Steps that must run in order
+              - Longest path between two tokens
+            r:
+              - - Recurrent
+                - n × d²
+                - "n"
+                - "n"
+              - - Self-attention
+                - n² × d
+                - "1"
+                - "1"
+          cap: n is the number of tokens and d the width of each vector. From Table 1 of “Attention Is All You Need”.
+          math:
+            k:
+              - h_t=f_\theta(h_{t-1},\,x_t)
+            dl:
+              - - $h_t$
+                - the running summary after token t
+              - - $x_t$
+                - the vector for token t
+  - id: h-fork
+    kind: detail
+    tag: Background, 2018
+    title: Encoders and decoders part ways
+    body: |-
+      The 2017 transformer was built for translation and had two halves. An **encoder** read the source sentence, with every word able to see every other. A **decoder** wrote the translation one token at a time, seeing only what it had written so far.
+
+      In 2018 the halves were split. **BERT** kept the encoder and learned by filling in hidden words. **GPT** kept the decoder and learned by predicting the next token.
+
+      Decoders took over the frontier. Every token in the training text gives them a prediction to learn from, and any task can be posed as text to continue. Encoders remain in wide use for search and classification, including inside the systems of stage 11.
+    sources:
+      - devlin2018
+    side:
+      tbl:
+        h:
+          - Family
+          - Each token sees
+          - Learns by
+          - Common use now
+        r:
+          - - Encoder only (BERT)
+            - The whole text
+            - Filling in hidden words
+            - Search, sorting, filters
+          - - Encoder plus decoder (T5, Whisper)
+            - All of the input; its own output so far
+            - Turning one sequence into another
+            - Speech to text, translation
+          - - Decoder only (GPT, Llama, Gemma)
+            - Only what came before
+            - Predicting the next token
+            - Chat, writing, reasoning
+  - id: h-regimes
+    kind: detail
+    tag: Background, 2020 to 2026
+    title: Four shifts since 2020
+    body: |-
+      The transformer of 2017 is still recognizable in 2026. Four developments changed what it could do.
+
+      **Scale.** Studies in 2020 and 2022 showed that loss falls predictably as models, data and compute grow together (stage 7).
+
+      **Shaping.** In 2022, training on demonstrations and preferences turned a raw predictor into a usable assistant (stage 8).
+
+      **Efficiency.** From 2023, open-weight models spread, designs that use part of the network per token cut costs, and models began to read images and audio (steps 4.4 and 5.7).
+
+      **Reasoning.** From 2024, models were trained to work through problems before answering, graded by checks a machine can run (step 8.6).
+    sources:
+      - kaplan2020
+      - hoffmann2022
+    side:
+      note:
+        - A pattern in this history
+        - Nearly every advance listed here was published openly and then scaled by firms with large computing budgets. An advance kept private would not appear in a history like this one until its effects did.
+      srcside: 1

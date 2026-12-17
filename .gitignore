@@ -1,0 +1,7 @@
+node_modules/
+# Builds that embed third-party figures are for private use and must not be committed.
+private/
+figures/*
+!figures/README.md
+*.log
+.DS_Store

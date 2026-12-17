@@ -1,0 +1,223 @@
+# The two source lists. "general" is shown at every depth; "technical" only at Technical depth.
+
+card:
+  id: sources
+  title: Sources and further study
+  summary: The papers behind the numbers on this map, and a few good next steps.
+  side:
+    wide: 1
+    small: 1
+technical_card:
+  id: tech-sources
+  title: Technical sources
+  summary: The primary papers behind the technical cards.
+  side:
+    wide: 1
+    tag: Technical reference
+    x: 1
+general:
+  - title: Attention Is All You Need
+    url: https://arxiv.org/abs/1706.03762
+    note: Vaswani et al., 2017. The paper that introduced the transformer.
+  - title: Language Models are Few-Shot Learners
+    url: https://arxiv.org/abs/2005.14165
+    note: "Brown et al., 2020. GPT-3: data mix, dimensions, compute, in-context learning."
+  - title: Training Compute-Optimal Large Language Models
+    url: https://arxiv.org/abs/2203.15556
+    note: Hoffmann et al., 2022. The Chinchilla scaling result.
+  - title: Training language models to follow instructions with human feedback
+    url: https://arxiv.org/abs/2203.02155
+    note: Ouyang et al., 2022. How preference training made GPT-3 an assistant.
+  - title: "LoRA: Low-Rank Adaptation of Large Language Models"
+    url: https://arxiv.org/abs/2106.09685
+    note: Hu et al., 2021. Cheap fine-tuning with small add-on tables.
+  - title: Poisoning Attacks on LLMs Require a Near-constant Number of Poison Samples
+    url: https://arxiv.org/abs/2510.07192
+    note: Souly et al., 2025. The 250-document backdoor study.
+  - title: LLM Architecture Gallery
+    url: https://sebastianraschka.com/llm-architecture-gallery/
+    note: Sebastian Raschka, 2026. Architecture figures and fact sheets for current models, with a tool to compare any two. The four architecture cards in stage 5 describe its diagrams.
+  - title: Attention in transformers, step-by-step
+    url: https://www.youtube.com/watch?v=eMlx5fFNoYc
+    note: 3Blue1Brown. A 26-minute animated explanation of attention. Start here.
+  - title: "Let’s build GPT: from scratch, in code, spelled out"
+    url: https://www.youtube.com/watch?v=kCc8FmEb1nY
+    note: Andrej Karpathy. Two hours building a small GPT line by line.
+  - title: Transformer Explainer
+    url: https://poloclub.github.io/transformer-explainer/
+    note: "Georgia Tech. A live GPT-2 in the browser: type text and watch each stage compute."
+  - title: Securing AI Model Weights
+    url: https://www.rand.org/pubs/research_reports/RRA2849-1.html
+    note: Nevo et al., RAND, 2024. Thirty-eight attack vectors and five security levels.
+  - title: Sleeper Agents
+    url: https://arxiv.org/abs/2401.05566
+    note: Hubinger et al., 2024. Backdoors that persist through safety training.
+  - title: An Adversarial Perspective on Machine Unlearning for AI Safety
+    url: https://arxiv.org/abs/2409.18025
+    note: Łucki et al., 2024. Unlearning hides more than it removes.
+  - title: Defeating Prompt Injections by Design
+    url: https://arxiv.org/abs/2503.18813
+    note: Debenedetti et al., 2025. The CaMeL design for agents.
+  - title: The October 2023 chip export rule, explained
+    url: https://cset.georgetown.edu/article/bis-2023-update-explainer/
+    note: Georgetown CSET, 2023. How the test for controlled chips works.
+  - title: Controls in the Cloud
+    url: https://www.hklaw.com/en/insights/publications/2026/11/controls-in-the-cloud-bis-extends-export-controls
+    note: Holland & Knight, November 2026. Summary of the remote-access rule.
+  - title: Extracting Training Data from Large Language Models
+    url: https://arxiv.org/abs/2012.07805
+    note: Carlini et al., 2021. Memorized text recovered from GPT-2.
+  - title: A Pretrainer’s Guide to Training Data
+    url: https://arxiv.org/abs/2305.13169
+    note: Longpre et al., 2023. What toxicity and quality filters cost.
+  - title: When Bad Data Leads to Good Models
+    url: https://arxiv.org/abs/2505.04741
+    note: Li et al., 2025. Toxic text in training, easier removal later.
+  - title: Deep Ignorance
+    url: https://arxiv.org/abs/2508.06601
+    note: O’Brien et al., 2025. Filtering dual-use text before training.
+  - title: The Risk of Racial Bias in Hate Speech Detection
+    url: https://aclanthology.org/P19-1163/
+    note: Sap et al., 2019.
+  - title: Documenting Large Webtext Corpora
+    url: https://arxiv.org/abs/2104.08758
+    note: Dodge et al., 2021. What one corpus’s filters removed.
+  - title: Exploring the Limits of Transfer Learning (T5)
+    url: https://arxiv.org/abs/1910.10683
+    note: Raffel et al., 2019. The filtering rules behind the C4 corpus.
+  - title: Emergent World Representations
+    url: https://arxiv.org/abs/2210.13382
+    note: Li et al., 2022. The Othello experiment.
+  - title: Evaluating the World Model Implicit in a Generative Model
+    url: https://arxiv.org/abs/2406.03689
+    note: Vafa et al., 2024. The taxi-route experiment.
+  - title: Yann LeCun’s new venture
+    url: https://www.technologyreview.com/2026/01/22/1131661/yann-lecuns-new-venture-ami-labs/
+    note: MIT Technology Review, January 2026. The case against text alone.
+  - title: GSM-Symbolic
+    url: https://arxiv.org/abs/2410.05229
+    note: Mirzadeh et al., 2024. Reasoning that breaks when a problem is reworded.
+  - title: Language Models Don’t Always Say What They Think
+    url: https://arxiv.org/abs/2305.04388
+    note: Turpin et al., 2023.
+  - title: Towards Understanding Sycophancy in Language Models
+    url: https://arxiv.org/abs/2310.13548
+    note: Sharma et al., 2023.
+  - title: Fine-tuning Aligned Language Models Compromises Safety
+    url: https://arxiv.org/abs/2310.03693
+    note: Qi et al., 2023.
+  - title: Judging LLM-as-a-Judge
+    url: https://arxiv.org/abs/2306.05685
+    note: Zheng et al., 2023. Biases of machine graders.
+  - title: Lost in the Middle
+    url: https://arxiv.org/abs/2307.03172
+    note: Liu et al., 2023. How models use long contexts.
+  - title: In-context Learning and Induction Heads
+    url: https://arxiv.org/abs/2209.11895
+    note: Olsson et al., 2022.
+  - title: An Image is Worth 16x16 Words
+    url: https://arxiv.org/abs/2010.11929
+    note: Dosovitskiy et al., 2020. Images as patches.
+  - title: LLM Visualization
+    url: https://bbycroft.net/llm
+    note: Brendan Bycroft. A small GPT in three dimensions.
+  - title: Gradient descent, how neural networks learn
+    url: https://www.3blue1brown.com/lessons/gradient-descent
+    note: 3Blue1Brown. An animated lesson.
+technical:
+  - title: Neural Machine Translation by Jointly Learning to Align and Translate
+    url: https://arxiv.org/abs/1409.0473
+    note: Bahdanau, Cho and Bengio, 2014. Attention, introduced for translation.
+  - title: BERT
+    url: https://arxiv.org/abs/1810.04805
+    note: Devlin et al., 2018. The encoder branch.
+  - title: "RoFormer: Rotary Position Embedding"
+    url: https://arxiv.org/abs/2104.09864
+    note: Su et al., 2021.
+  - title: "YaRN: Efficient Context Window Extension"
+    url: https://arxiv.org/abs/2309.00071
+    note: Peng et al., 2023.
+  - title: "GQA: Grouped-Query Attention"
+    url: https://arxiv.org/abs/2305.13245
+    note: Ainslie et al., 2023.
+  - title: DeepSeek-V2
+    url: https://arxiv.org/abs/2405.04434
+    note: DeepSeek-AI, 2024. Multi-head latent attention.
+  - title: DeepSeek-V3 Technical Report
+    url: https://arxiv.org/abs/2412.19437
+    note: DeepSeek-AI, 2024. Expert load balancing without an auxiliary loss.
+  - title: FlashAttention
+    url: https://arxiv.org/abs/2205.14135
+    note: Dao et al., 2022.
+  - title: GLU Variants Improve Transformer
+    url: https://arxiv.org/abs/2002.05202
+    note: Shazeer, 2020. Gated feed-forward layers.
+  - title: Root Mean Square Layer Normalization
+    url: https://arxiv.org/abs/1910.07467
+    note: Zhang and Sennrich, 2019.
+  - title: Gated Delta Networks
+    url: https://arxiv.org/abs/2412.06464
+    note: Yang et al., 2024.
+  - title: The Llama 3 Herd of Models
+    url: https://arxiv.org/abs/2407.21783
+    note: Meta, 2024. Schedule, annealing and context extension for an open-weight model.
+  - title: Will we run out of data?
+    url: https://arxiv.org/abs/2211.04325
+    note: Villalobos et al., Epoch AI, revised 2024.
+  - title: Scaling Data-Constrained Language Models
+    url: https://arxiv.org/abs/2305.16264
+    note: Muennighoff et al., 2023. What repeated data is worth.
+  - title: "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models"
+    url: https://arxiv.org/abs/1910.02054
+    note: Rajbhandari et al., 2019. The 16-bytes-per-parameter accounting.
+  - title: Beyond Chinchilla-Optimal
+    url: https://arxiv.org/abs/2401.00448
+    note: Sardana and Frankle, 2023. Scaling laws that count the cost of use.
+  - title: Direct Preference Optimization
+    url: https://arxiv.org/abs/2305.18290
+    note: Rafailov et al., 2023.
+  - title: Tülu 3
+    url: https://arxiv.org/abs/2411.15124
+    note: Lambert et al., 2024. Names reinforcement learning with verifiable rewards.
+  - title: DeepSeekMath
+    url: https://arxiv.org/abs/2402.03300
+    note: Shao et al., 2024. Introduces GRPO.
+  - title: DeepSeek-R1
+    url: https://arxiv.org/abs/2501.12948
+    note: DeepSeek-AI, 2025. Reasoning trained by reinforcement learning.
+  - title: Efficient Memory Management for LLM Serving with PagedAttention
+    url: https://arxiv.org/abs/2309.06180
+    note: Kwon et al., 2023. The vLLM server.
+  - title: Fast Inference from Transformers via Speculative Decoding
+    url: https://arxiv.org/abs/2211.17192
+    note: Leviathan, Kalman and Matias, 2022.
+  - title: "AWQ: Activation-aware Weight Quantization"
+    url: https://arxiv.org/abs/2306.00978
+    note: Lin et al., 2023.
+  - title: On the Resemblance and Containment of Documents
+    url: https://doi.org/10.1109/SEQUEN.1997.666900
+    note: Broder, 1997. MinHash.
+  - title: Quantifying Memorization Across Neural Language Models
+    url: https://arxiv.org/abs/2202.07646
+    note: Carlini et al., 2022.
+  - title: Neural Machine Translation of Rare Words with Subword Units
+    url: https://arxiv.org/abs/1508.07909
+    note: Sennrich et al., 2015. Byte-pair encoding for text.
+  - title: Adding Error Bars to Evals
+    url: https://arxiv.org/abs/2411.00640
+    note: Miller, 2024.
+  - title: A Careful Examination of LLM Performance on Grade School Arithmetic
+    url: https://arxiv.org/abs/2405.00332
+    note: Zhang et al., 2024. A fresh twin of a benchmark.
+  - title: The Curious Case of Neural Text Degeneration
+    url: https://arxiv.org/abs/1904.09751
+    note: Holtzman et al., 2019. Top-p sampling.
+  - title: "The Probabilistic Relevance Framework: BM25 and Beyond"
+    url: https://doi.org/10.1561/1500000019
+    note: Robertson and Zaragoza, 2009.
+  - title: Reciprocal Rank Fusion
+    url: https://doi.org/10.1145/1571941.1572114
+    note: Cormack, Clarke and Büttcher, 2009.
+  - title: Efficient Guided Generation for Large Language Models
+    url: https://arxiv.org/abs/2307.09702
+    note: Willard and Louf, 2023. Constrained decoding.

@@ -1,0 +1,276 @@
+# Stage 1: Collect the corpus. Phase: Data.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: corpus
+kind: stage
+title: Collect the corpus
+summary: Gather the text the model will learn from.
+body: |-
+  The **corpus** is the collection of text a language model learns from. Everything the model will ever know comes out of it. Builders assemble one from the public web, digitized books, code repositories, forums, reference works, and licensed or purpose-written material.
+
+  Two properties matter most. **Scale**: recent frontier models train on trillions of tokens, a token being roughly a word. **Mix**: more code makes a better programmer, more dialogue a better conversationalist, more of one language a better speaker of it.
+side:
+  io:
+    - "The written record: web pages, books, code, conversations"
+    - A raw corpus, often trillions of tokens
+  lens: "Whoever picks the texts decides what the model knows, in which languages, and from whose point of view. Ask of any model: what did it read about your region, and who wrote it?"
+cards:
+  - id: choose-sources
+    kind: step
+    title: Choose sources
+    summary: Decide which kinds of text go in, and in what proportion.
+    body: |-
+      No single source is enough. A typical recipe combines a broad web crawl for coverage, books for long-form reasoning, reference works for facts, code for precision, and dialogue for conversational form.
+
+      Each source brings its own slant. The web over-represents English, recent years, and people who post a lot. Books skew older and more formal.
+
+      The chart shows the recipe for GPT-3 (2020), one of the last frontier models whose data mix was published in detail.
+    sources:
+      - - brown2020
+        - Table 2.2
+    side:
+      fig: mix
+    cards:
+      - id: gpt3-read
+        kind: detail
+        tag: Numbers
+        title: What GPT-3 read
+        body: |-
+          GPT-3’s five sources held about 500 billion tokens. Training ran for 300 billion, and did not draw on them in proportion to size.
+
+          Wikipedia was 0.6% of the available tokens. The builders gave it 3% of the training stream, so the model read it more than three times over. The web crawl was 82% of the tokens and 60% of the stream. Less than half of it was ever read.
+
+          The last column is the one to study. A mix is a set of dials, one per source, and a small team set them by judgment.
+        sources:
+          - - brown2020
+            - Table 2.2
+        side:
+          tbl:
+            h:
+              - Source
+              - Tokens
+              - Share of training
+              - Times read
+            r:
+              - - Common Crawl (filtered web)
+                - 410 billion
+                - 60%
+                - "0.44"
+              - - WebText2 (pages shared on Reddit)
+                - 19 billion
+                - 22%
+                - "2.9"
+              - - Books1
+                - 12 billion
+                - 8%
+                - "1.9"
+              - - Books2
+                - 55 billion
+                - 8%
+                - "0.43"
+              - - English Wikipedia
+                - 3 billion
+                - 3%
+                - "3.4"
+          cap: "Times read: how often an average token from that source was seen during 300 billion tokens of training."
+        cards:
+          - id: mix-math
+            kind: tech
+            tag: Math
+            title: From mix weights to passes
+            body: |-
+              A training mix is set by weights, not sizes. Each batch is filled by drawing from source $i$ with probability $w_i$, however large that source is.
+
+              Two costs follow. A small source that is weighted up gets read several times, and past a few passes the model begins to memorize it (step 2.2). A large source that is weighted down is mostly never read.
+
+              Mixes are now tuned by experiment. The arithmetic is unchanged.
+            sources:
+              - - brown2020
+                - Table 2.2
+            side:
+              math:
+                t: Passes over a source
+                k:
+                  - \text{passes}_i=\frac{w_i\,T}{N_i}
+                dl:
+                  - - $w_i$
+                    - share of the training stream drawn from source $i$
+                  - - $T$
+                    - "tokens processed in training: 300 billion for GPT-3"
+                  - - $N_i$
+                    - tokens available in source $i$
+              tbl:
+                h:
+                  - Source
+                  - $w_i\,T$
+                  - $N_i$
+                  - Passes
+                  - In the paper
+                r:
+                  - - Common Crawl
+                    - 180B
+                    - 410B
+                    - "0.44"
+                    - "0.44"
+                  - - WebText2
+                    - 66B
+                    - 19B
+                    - "3.5"
+                    - "2.9"
+                  - - Books1
+                    - 24B
+                    - 12B
+                    - "2.0"
+                    - "1.9"
+                  - - Books2
+                    - 24B
+                    - 55B
+                    - "0.44"
+                    - "0.43"
+                  - - Wikipedia
+                    - 9B
+                    - 3B
+                    - "3.0"
+                    - "3.4"
+              cap: The paper’s column differs from this arithmetic for the three small sources, and does not say why.
+      - id: llama3-mix
+        kind: detail
+        tag: In practice
+        title: How a 2024 mix was chosen
+        body: |-
+          Meta’s Llama 3 (2024) describes its mix by kind of content, not by source.
+
+          A classifier first labels every page by topic. Categories the web over-supplies, such as arts and entertainment, are then sampled less often.
+
+          The proportions were not picked by eye. The team trained several small models on candidate mixes, used scaling laws to predict how a large model would do on each, and then tested the best candidate at a larger size.
+        sources:
+          - - llama3
+            - section 3.1.2
+        side:
+          tbl:
+            h:
+              - Kind of content
+              - Share of tokens
+            r:
+              - - General knowledge
+                - About 50%
+              - - Mathematics and reasoning
+                - 25%
+              - - Code
+                - 17%
+              - - Multilingual text
+                - 8%
+          note:
+            - What changed in four years
+            - GPT-3’s builders weighted five named sources by judgment. By 2024 the weights were set by kind of content and chosen by experiment.
+      - id: trillion
+        kind: detail
+        tag: Numbers
+        title: How much is a trillion tokens?
+        body: |-
+          Token counts are hard to feel. Some anchors help.
+
+          A 300-page book runs about 100,000 words, or roughly 130,000 tokens. A trillion tokens is therefore close to eight million such books.
+
+          A person reading eight hours a day at a normal pace would need about 17,000 years to get through it. A model in training reads it once, in weeks.
+        side:
+          nums:
+            - - ¾ of a word
+              - one token of English, on average
+            - - 130,000
+              - tokens in a 300-page book
+            - - 7.7 million
+              - such books in a trillion tokens
+            - - 17,000 years
+              - to read them at eight hours a day
+  - id: acquire
+    kind: step
+    title: Acquire it
+    summary: Crawl, license or commission the text, and record where it came from.
+    body: |-
+      Web text is gathered by **crawlers**: programs that fetch pages, follow links, and store what they find. Common Crawl, a nonprofit, publishes a free archive of billions of pages that many builders start from.
+
+      The best text is often not public. Builders pay publishers, forums and data vendors for access, and hire experts to write material that does not exist yet.
+
+      Careful builders keep **provenance** for every document: where it came from, when, and under what terms.
+    side:
+      flow:
+        - Crawl public pages
+        - License archives from publishers and platforms
+        - Commission new text from writers and experts
+        - Record source, date and terms for every document
+    cards:
+      - id: rights
+        kind: detail
+        tag: Why it matters
+        title: Who owns the training data?
+        body: |-
+          Most text on the web is under copyright, and most of it was collected without asking. Whether training a model on it is lawful has been argued in courts and legislatures in several countries, with different answers so far.
+
+          Sites can ask crawlers to stay away with a file called [[robots.txt]]. Compliance is voluntary.
+
+          The practical result: builders increasingly license data, publishers increasingly wall it off, and the open web that fed early models is getting harder to harvest.
+        side:
+          note:
+            - Where the question stands
+            - Courts in several countries are still deciding whether training on copyrighted text needs permission. Meanwhile publishers and platforms sell licenses, and many sites now block AI crawlers.
+      - id: cutoff
+        kind: detail
+        tag: Why it matters
+        title: The knowledge cutoff
+        body: |-
+          A corpus is a snapshot. Collection stops on some date, training takes months, and release takes more months. The model then stays in service for a year or longer.
+
+          So a deployed model is always working from an old picture of the world, and it does not reliably know how old. Asked about recent events with no outside help, it will often answer from stale information in a confident voice.
+        side:
+          myth:
+            - The model knows what happened last week.
+            - Its knowledge stops when its corpus was collected, often many months before release. Anything newer has to be handed to it at the moment of use (stage 11).
+  - id: mix
+    kind: step
+    title: Set the mix
+    summary: Balance languages, subjects and quality tiers.
+    body: |-
+      With sources in hand, builders decide proportions. How much code? How much non-English text? How many times should the best material be repeated?
+
+      These ratios are tuned by experiment: train small models on candidate mixes and measure what improves.
+
+      The mix also sets the blind spots. A topic, dialect or region that is thin in the corpus will be thin in the model.
+    side:
+      note:
+        - Rule of thumb
+        - A model is good at what its corpus is dense in. Capability gaps usually trace back to data gaps.
+    cards:
+      - id: languages
+        kind: detail
+        tag: Why it matters
+        title: Languages are not represented equally
+        body: |-
+          The web is the largest source of training text, and the web is lopsided. About half of it is in English, a language that roughly one person in twenty speaks natively.
+
+          Models are therefore strongest in English, good in a few dozen well-resourced languages, and unreliable in most of the rest. They also see many regions mainly through what outsiders wrote about them in English.
+
+          For an analyst, that is a source-bias problem built into the tool.
+        side:
+          nums:
+            - - About half
+              - of web content is in English
+            - - About 1 in 20
+              - people speak English as a first language
+            - - 7,000+
+              - living languages, most with almost no web text
+      - id: synthetic
+        kind: detail
+        tag: In practice
+        title: Synthetic and purpose-built data
+        body: |-
+          Not all training text is found. Increasingly it is made.
+
+          Builders pay specialists to write worked solutions, expert dialogues and step-by-step reasoning. They also use existing models to generate practice problems, translations and variations, then filter the results.
+
+          Synthetic data fills gaps the web does not cover. It also means newer models are partly trained on the output of older ones, so errors and habits of style can be inherited.
+        side:
+          note:
+            - The risk
+            - A model trained heavily on its predecessors’ output can lose the rare, odd and original material that made human-written text valuable.

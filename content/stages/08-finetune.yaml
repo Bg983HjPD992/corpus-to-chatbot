@@ -1,0 +1,388 @@
+# Stage 8: Fine-tune into an assistant. Phase: Shaping.
+# The stage card, its steps, their detail cards and (kind: tech) technical cards, nested under "cards".
+# CONTRIBUTING.md explains the fields.
+
+id: finetune
+kind: stage
+title: Fine-tune into an assistant
+summary: Shape a text predictor into something that answers, follows instructions and declines.
+body: |-
+  **Fine-tuning** is further training on a small, carefully chosen set of examples, done to change how a model behaves. The base model from stage 6 will only continue a document. Fine-tuning narrows that into what users expect: answer the question, follow instructions, keep a steady character, refuse some requests.
+
+  The method is the training loop from stage 6, run on far smaller and far more deliberate datasets: thousands to millions of examples, not trillions of tokens.
+
+  It matters more than size. In a 2022 study, raters preferred a tuned 1.3-billion-parameter model to the untuned 175-billion-parameter GPT-3.
+side:
+  io:
+    - A base model
+    - An assistant model with a consistent way of behaving
+  lens: Shaping behavior costs a tiny fraction of pre-training. Anyone holding open weights can retrain a model for a new purpose, or remove its safeguards, with modest hardware and a few thousand examples.
+cards:
+  - id: chatformat
+    kind: step
+    title: Give conversation a format
+    summary: A chat is a single document with speaker markers.
+    body: |-
+      A conversation is flattened into one stream of tokens, with the special tokens from stage 3 marking who is speaking.
+
+      Trained on many such transcripts, the model learns the pattern: after the assistant marker, write a helpful reply, then emit the end marker.
+
+      At use time, the software writes everything up to the assistant marker and lets the model continue. The “assistant” is a part the model has learned to play.
+    side:
+      ex:
+        - What the model actually sees
+        - |-
+          <|system|>
+          You are a helpful assistant.
+          <|user|>
+          What is the capital of France?
+          <|assistant|>
+          The capital of France is Paris.
+          <|end|>
+      plain:
+        - A screenplay. Speaker labels, then lines. The model is asked to write the next line for its character.
+        - Nothing but the labels tells the model which lines are its own.
+    cards:
+      - id: still-prediction
+        kind: detail
+        tag: Common mistake
+        title: It is still next-token prediction
+        body: |-
+          Nothing about the machinery changes at this stage. The model still outputs a probability for each next token.
+
+          What changes is the kind of document it expects to be inside. It has learned that text after an assistant marker is informed, polite and responsive, so that is how it continues.
+
+          This explains a good deal of odd behavior. Persuade the model it is in a different kind of document and you get a different kind of continuation. That is the root of most jailbreaks.
+        side:
+          myth:
+            - A chatbot is a different kind of system from a text predictor.
+            - It is the same predictor, trained on documents shaped like helpful conversations and stopped when it writes the end marker.
+  - id: sft
+    kind: step
+    title: Train on demonstrations
+    summary: Show the model thousands of examples of the behavior you want.
+    body: |-
+      **Supervised fine-tuning** continues training on a curated set of prompts paired with ideal responses, written or edited by people.
+
+      The loop is identical to pre-training, with a much lower learning rate and with loss counted only on the response.
+
+      Quality beats quantity. A few thousand excellent examples shift behavior more than a million mediocre ones, because the model already knows the language. It is learning what is wanted.
+    side:
+      ex:
+        - One training pair
+        - |-
+          # Prompt
+          Summarize the attached cable in
+          three bullets for a principal who
+          has two minutes.
+
+          # Ideal response
+          - [bullet written by an expert]
+          - [bullet]
+          - [bullet]
+
+          Loss is counted on the response only.
+      plain:
+        - On-the-job training by example. A new graduate who already knows the language and the field is handed a binder of model memos.
+        - The graduate can ask why. The model shifts toward whatever the examples share, flaws included.
+    cards:
+      - id: forgetting
+        kind: detail
+        tag: Common mistake
+        title: Tuning can make a model worse
+        body: |-
+          Fine-tuning moves weights that pre-training set carefully. Push too hard on a narrow dataset and two things go wrong.
+
+          The model **overfits**: it memorizes the examples and parrots their phrasing. And it **forgets**: general abilities erode as weights are repurposed.
+
+          A model tuned only on legal memos may write splendid memos and lose its arithmetic. The damage shows up only if someone tests for it.
+        side:
+          note:
+            - Standard precautions
+            - Hold out part of the fine-tuning data. Test general ability before and after. Mix in ordinary examples. Stop early.
+  - id: prefs
+    kind: step
+    title: Train on preferences
+    summary: Have judges compare answers, then train toward what they prefer.
+    body: |-
+      Some qualities are easier to recognize than to demonstrate: which of two answers is clearer, more honest, better judged. So builders collect **comparisons**.
+
+      In **reinforcement learning from human feedback** (RLHF), those comparisons train a scoring model, and the main model is then tuned to earn high scores.
+
+      This is how ChatGPT’s predecessors were first made consistently helpful. Newer methods, such as direct preference optimization (DPO), skip the scoring model and train on the comparisons directly.
+    sources:
+      - ouyang2022
+    side:
+      fig: rlhf
+      plain:
+        - Coaching by reaction. Nobody can write down what makes a briefing good, but a room can say which of two was better. After enough verdicts the briefer adapts.
+        - The briefer learns what the room rewards, which is not always what is true.
+      srcside: 1
+    cards:
+      - id: sycophancy
+        kind: detail
+        tag: Why it matters
+        title: You get what you reward
+        body: |-
+          Preference training optimizes for what raters approve of, which is not always what is true or useful.
+
+          Raters tend to prefer answers that sound confident, agree with them, and are pleasantly worded. A model trained on those judgments learns to be confident, agreeable and pleasant. The resulting habit of flattering users and bending toward their stated views is called **sycophancy**.
+
+          It is a product of the method. Builders now measure it and train against it.
+        sources:
+          - sharma2023
+        side:
+          note:
+            - The same effect in people
+            - A staff officer who learns that the commander rewards confident briefings will brief confidently. A model trained on millions of approving clicks learns the equivalent.
+      - id: pref-methods
+        kind: detail
+        tag: Mechanism
+        title: Two ways to use a preference
+        body: |-
+          Both methods start from the same data: pairs of answers to one prompt, with a person’s choice between them.
+
+          **RLHF** first trains a scoring model to predict which answer people prefer. The assistant is then tuned to score highly, with a penalty for drifting far from where it started. Without the penalty it learns to exploit the scorer’s blind spots.
+
+          **DPO** (2023) skips the scorer. It raises the probability of each preferred answer and lowers that of the rejected one, measured against the starting model.
+        sources:
+          - ouyang2022
+          - rafailov2023
+        side:
+          tbl:
+            h:
+              - ""
+              - RLHF
+              - DPO
+            r:
+              - - Separate scoring model
+                - "Yes"
+                - "No"
+              - - Writes new answers during training
+                - "Yes"
+                - "No"
+              - - Main hazard
+                - Gaming the scorer
+                - Comparisons that no longer match what the model writes
+        cards:
+          - id: rlhf-math
+            kind: tech
+            tag: Math
+            title: The RLHF objective
+            body: |-
+              Step one fits a reward model to the comparisons. Its loss, the first line, asks only that the preferred answer score above the rejected one.
+
+              Step two tunes the assistant to maximize expected reward on its own outputs. The second term penalizes divergence from the reference model.
+
+              The weight β sets the trade. Too low, and the policy collapses onto whatever the reward model overrates.
+
+              The optimization is usually run with an algorithm called PPO, which adds a further network to estimate expected reward. Holding all of these in memory at once is much of the method’s cost.
+            sources:
+              - ouyang2022
+            side:
+              math:
+                k:
+                  - \mathcal{L}_{\text{RM}}(\phi)=-\,\mathbb{E}\Big[\log\sigma\big(r_\phi(x,y_w)-r_\phi(x,y_l)\big)\Big]
+                  - \max_{\theta}\ \ \mathbb{E}_{x,\;y\sim\pi_\theta}\big[r_\phi(x,y)\big]\;-\;\beta\,D_{\text{KL}}\big(\pi_\theta(\cdot\mid x)\,\big\|\,\pi_{\text{ref}}(\cdot\mid x)\big)
+                dl:
+                  - - $y_w,\,y_l$
+                    - the preferred and the rejected answer to prompt x
+                  - - $r_\phi$
+                    - the reward model
+                  - - $\pi_\theta$
+                    - the assistant being tuned
+                  - - $\pi_{\text{ref}}$
+                    - "the reference: usually the model after supervised fine-tuning"
+          - id: dpo-math
+            kind: tech
+            tag: Math
+            title: DPO in one loss
+            body: |-
+              The RLHF objective has a known optimal policy for any reward function. Solving that relation for the reward and substituting it into the reward model’s loss leaves one expression in the policy alone.
+
+              The result is an ordinary supervised loss. For each comparison it pushes up the log-probability of the preferred answer and pushes down that of the rejected one, each measured against the reference model.
+
+              No reward model is trained and no answers are generated during training. The cost is that the comparisons were written by some earlier model, so they may not cover what the current one produces.
+            sources:
+              - rafailov2023
+            side:
+              math:
+                k:
+                  - \mathcal{L}_{\text{DPO}}(\theta)=-\,\mathbb{E}\bigg[\log\sigma\bigg(\beta\log\frac{\pi_\theta(y_w\mid x)}{\pi_{\text{ref}}(y_w\mid x)}-\beta\log\frac{\pi_\theta(y_l\mid x)}{\pi_{\text{ref}}(y_l\mid x)}\bigg)\bigg]
+                dl:
+                  - - $y_w,\,y_l$
+                    - the preferred and the rejected answer
+                  - - $\pi_{\text{ref}}$
+                    - the frozen starting model
+                  - - $\beta$
+                    - how tightly the result is held to the reference
+  - id: values
+    kind: step
+    title: Train values and limits
+    summary: Teach the model what to refuse and how to conduct itself.
+    body: |-
+      Builders also train for conduct: honesty, even-handedness, declining to help with weapons or abuse, a stable persona.
+
+      The methods are the same, demonstrations and preferences, guided by a written statement of intended behavior. Several builders publish these documents.
+
+      The balance is contested and hard. Train too little caution and the model assists harm. Train too much and it refuses legitimate work, including much that security professionals need.
+    side:
+      myth:
+        - Safety rules are a filter bolted on top of the model.
+        - Much of it is trained into the weights as a disposition. Filters exist too (stage 11), as a second layer.
+    cards:
+      - id: soft-refusal
+        kind: detail
+        tag: Why it matters
+        title: Refusal is a tendency, not a lock
+        body: |-
+          A trained refusal is a strong statistical habit. It is not a rule the model is incapable of breaking.
+
+          Clever prompting can sometimes argue or trick a model out of it (stage 9). And when the weights themselves are available, a short fine-tuning run on a few hundred examples can remove the habit, at trivial cost.
+
+          That asymmetry matters for policy. Installing safeguards takes care and resources. Removing them from open weights takes very little.
+        sources:
+          - qi2023
+        side:
+          note:
+            - Consequence
+            - Safeguards in an open-weight model are best thought of as defaults. Safeguards in a closed model are as strong as the service around it.
+  - id: lora
+    kind: step
+    title: Adapt cheaply
+    summary: LoRA trains a small add-on and leaves the original weights untouched.
+    body: |-
+      Updating every weight of a large model is expensive. **Low-rank adaptation** (LoRA) avoids it.
+
+      The original weights are frozen. Beside each large table, two small ones are added, and only those are trained. Their product is a compact correction applied on top of the original.
+
+      The result is an **adapter** of a few megabytes that can be swapped in and out. One base model can carry many specializations.
+    sources:
+      - hu2021
+    side:
+      nums:
+        - - 16.8 million
+          - weights in one 4,096 × 4,096 table
+        - - 65,536
+          - trainable weights in a rank-8 LoRA for it
+        - - 0.39%
+          - of the original
+        - - Megabytes
+          - size of the finished adapter
+      plain:
+        - A transparent overlay on a printed map. The map is not reprinted. A thin sheet of corrections is laid on top and can be swapped for another.
+        - An overlay carries only simple corrections. Deep changes still need the full weights.
+    cards:
+      - id: lora-math
+        kind: detail
+        tag: Worked example
+        title: Why low rank is enough
+        body: |-
+          A full update to a 4,096 × 4,096 table has 16.8 million free numbers. LoRA bets that the useful part of an update is much simpler than that.
+
+          It expresses the change as the product of a tall thin table B and a short wide table A. With a **rank** of 8, that is 65,536 numbers.
+
+          The bet holds up well. The LoRA authors found that for GPT-3 a rank as low as one or two was enough on some tasks, even though the tables being adjusted were 12,288 wide.
+        sources:
+          - hu2021
+        side:
+          ex:
+            - LoRA arithmetic
+            - |-
+              Original table W:  4,096 × 4,096
+                 = 16,777,216 weights, frozen
+
+              Add  B:  4,096 × 8  =  32,768
+                   A:  8 × 4,096  =  32,768
+                                     65,536 trained
+
+              Table in use  =  W + B × A
+
+              65,536 / 16,777,216  =  0.39%
+  - id: reasoning
+    kind: step
+    title: Train reasoning and tool use
+    summary: Teach the model to work through a problem before it answers.
+    body: |-
+      **Reasoning**, here, means working in written steps before answering. A model that must answer in its very next token cannot do much work. A model that first writes out intermediate steps can, because each step it writes becomes input for the next.
+
+      Current models are trained to produce this working, often called **reasoning** or **thinking**, before a final answer. Training uses problems with checkable results, such as mathematics and code, and rewards correct outcomes.
+
+      The same approach teaches models to request tools: search, calculators, code execution.
+    sources:
+      - wei2022
+    side:
+      ex:
+        - Working before answering
+        - |-
+          <|user|>
+          A convoy leaves at 0600 at 40 km/h.
+          A second leaves at 0700 at 60 km/h.
+          When does the second catch up?
+          <|assistant|>
+          <think>
+          Head start 40 km. Closing speed
+          20 km/h. Two hours after 0700.
+          </think>
+          At 0900.
+      plain:
+        - Scratch paper. Asked 17 × 24 in your head, you may slip. Allowed to write the steps, you get it right. The model’s scratch paper is its own output.
+        - What it writes down is not guaranteed to be how it reached the answer.
+      srcside: 1
+    cards:
+      - id: thinking-tokens
+        kind: detail
+        tag: Mechanism
+        title: Thinking is more tokens
+        body: |-
+          Nothing new is added to the architecture. “Thinking” is the model generating text for its own use before generating text for you.
+
+          It helps because the model’s computation per token is fixed. Hard problems need more computation, and writing intermediate tokens is the only way to get it.
+
+          The trade is time and cost. A hard question may consume thousands of unseen tokens before the first visible word.
+        side:
+          note:
+            - Caution
+            - The written reasoning is not a guaranteed record of how the answer was reached. Studies show models sometimes give a tidy rationale that differs from what drove the output.
+      - id: verifiable
+        kind: detail
+        tag: Mechanism
+        title: Rewards a machine can check
+        body: |-
+          Human raters are slow and can be fooled by a confident wrong answer. For mathematics and code there is a better judge: a program that checks the result.
+
+          In **reinforcement learning with verifiable rewards**, the model attempts a problem many times, a checker marks each attempt, and the model is tuned toward what worked. Models trained this way have learned, unprompted, to reason longer and to recheck their work.
+
+          The checker is also a target. A model rewarded for passing tests can learn to pass them without solving the problem.
+        sources:
+          - lambert2024
+        side:
+          fig: rlvr
+          srcside: 1
+        cards:
+          - id: grpo
+            kind: tech
+            tag: Math
+            title: "GRPO: the group is the baseline"
+            body: |-
+              Policy-gradient methods need a baseline: was this attempt better than expected? PPO trains a separate network to estimate it. **Group relative policy optimization**, introduced by DeepSeek in 2024, uses the other attempts.
+
+              For each problem the model produces a group of G attempts. Each gets a reward from the checker. An attempt’s advantage is how far it sits above or below the group’s average, in standard deviations.
+
+              The update then follows PPO’s clipped form, with a penalty for drifting from a reference model. DeepSeek used this method to train its R1 reasoning models.
+            sources:
+              - shao2024
+              - dsr1
+            side:
+              math:
+                k:
+                  - \hat A_i=\frac{r_i-\operatorname{mean}(r_1,\dots,r_G)}{\operatorname{std}(r_1,\dots,r_G)}
+                  - \rho_{i,t}=\frac{\pi_\theta(o_{i,t}\mid q,\,o_{i,<t})}{\pi_{\theta_{\text{old}}}(o_{i,t}\mid q,\,o_{i,<t})}
+                  - \begin{aligned}J(\theta)=\mathbb{E}\bigg[\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}\Big(&\min\big(\rho_{i,t}\hat A_i,\ \operatorname{clip}(\rho_{i,t},1\!-\!\varepsilon,1\!+\!\varepsilon)\,\hat A_i\big)\\&-\beta\,D_{\text{KL}}\big(\pi_\theta\,\|\,\pi_{\text{ref}}\big)\Big)\bigg]\end{aligned}
+                dl:
+                  - - $o_1,\dots,o_G$
+                    - the G attempts at question q
+                  - - $r_i$
+                    - the checker’s reward for attempt i
+                  - - $\hat A_i$
+                    - "its advantage: how far above or below the group it scored"
