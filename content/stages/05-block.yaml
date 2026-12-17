@@ -687,11 +687,11 @@ cards:
         tag: Hybrid design, 2026
         title: "Qwen4: most layers are not attention"
         body: |-
-          Alibaba’s Qwen4 is a **hybrid**. In three of every four blocks there is no attention. A layer called Gated DeltaNet takes its place, keeping a fixed-size running memory instead of looking back at every earlier token.
+          Alibaba’s Qwen4 is a **hybrid**. In three of every four blocks there is no attention. Gated DeltaNet takes its place, keeping a fixed-size running memory instead of looking back at every token.
 
           Every fourth block still attends, but sparsely: to selected chunks of the past, not all of it.
 
-          The motive is cost at a million tokens of context. It is a partial return to the running summary that attention displaced in 2017. Qwen4 also uses a mixture of experts.
+          The motive is cost at a million tokens of context. It is a partial return to the running summary that attention displaced in 2017.
         sources:
           - raschka2026
         side:
