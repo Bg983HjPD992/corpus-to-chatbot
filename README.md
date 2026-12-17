@@ -69,10 +69,11 @@ issue and say what source shows it.
 
 ## Accuracy and how this was made
 
-The text, figures and code were drafted with Claude, Anthropic's AI model, under the
-maintainer's direction, in December 2026. Numbers and findings were checked against the cited
-sources at that time, and a card that quotes a source links to it. The field moves fast: the
-cards on current models, chips and export rules describe December 2026 and will age.
+The text, figures and code were drafted with Anthropic's Claude Fable 5.2 and critiqued and 
+edited by Google's Gemini Carbon under the maintainer's direction, in December 2026. Numbers 
+\and findings were checked against the cited sources at that time, and a card that quotes a 
+source links to it. The field moves fast: the cards on current models, chips and export rules 
+describe December 2026 and will age.
 
 ## Figures from the LLM Architecture Gallery
 
@@ -80,7 +81,8 @@ Four cards in stage 5 describe architecture diagrams by Sebastian Raschka. The d
 not included here. Each card links to his
 [LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/) and says
 in words what its diagram shows. [figures/README.md](figures/README.md) explains how to build
-a private copy that embeds them if you have the right to use them.
+a private copy that embeds them if you have the right to use them. His diagrams of LLMs are 
+fantastic and you should subscribe to his work. 
 
 ## License
 
