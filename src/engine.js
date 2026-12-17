@@ -380,11 +380,14 @@ document.addEventListener('click',e=>{
 // ---------- size and start
 {const n=byId[location.hash.slice(1)];if(n&&n.x)track=3}
 setTrack(track,true);
+// Draw on the next frame, not inside the observer. Drawing fills the breadcrumb, which on a narrow window adds a row
+// to the header and so resizes the stage again; done inside the observer, that makes the browser report
+// "ResizeObserver loop completed with undelivered notifications", which some hosts show as an error.
 new ResizeObserver(()=>{
   const r=stage.getBoundingClientRect();if(!r.width||!r.height)return;
   const first=!vw;vw=r.width;vh=r.height;
   if(first){const n=byId[location.hash.slice(1)];if(n)dest=n}
-  fl=null;[cam.x,cam.y,cam.w]=fit(at());render();
+  fl=null;[cam.x,cam.y,cam.w]=fit(at());kick();
 }).observe(stage);
 if(innerWidth<560&&!location.hash)read(true);
 })();
