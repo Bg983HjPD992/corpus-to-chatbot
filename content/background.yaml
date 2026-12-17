@@ -28,7 +28,7 @@ milestones:
     what: ChatGPT puts a fine-tuned model behind a chat window and reaches an estimated 100 million users in two months.
   - when: Since
     what: Larger models that also read images and audio, models trained to reason step by step, open-weight releases, and the newer designs in step 5.7.
-closing: "Three things changed between 2003 and 2022: the design (the transformer), the scale (data and chips), and the recipe (pre-train, then adapt). The task itself, predict the next word, did not."
+closing: "From 2003 to 2022 the design, the scale and the recipe all changed. The task, predict the next word, did not."
 cards:
   - id: h-counts
     kind: detail

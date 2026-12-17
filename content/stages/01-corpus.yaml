@@ -39,9 +39,9 @@ cards:
         body: |-
           GPT-3’s five sources held about 500 billion tokens. Training ran for 300 billion, and did not draw on them in proportion to size.
 
-          Wikipedia was 0.6% of the available tokens. The builders gave it 3% of the training stream, so the model read it more than three times over. The web crawl was 82% of the tokens and 60% of the stream. Less than half of it was ever read.
+          Wikipedia was 0.6% of the tokens. The builders gave it 3% of the training stream, so the model read it more than three times. The web crawl was 82% of the tokens and 60% of the stream. Less than half of it was ever read.
 
-          The last column is the one to study. A mix is a set of dials, one per source, and a small team set them by judgment.
+          A mix is a set of dials, one per source, and a small team set them by judgment.
         sources:
           - - brown2020
             - Table 2.2
