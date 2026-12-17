@@ -1,4 +1,4 @@
-// Depth setting, guided tour, technical-card hints, deep links, level bar, arrow keys, search, outline.
+// Depth setting, guided tour, technical-card hints, deep links, level bar, arrow keys, search, outline, narrow windows.
 import { launch, pageUrl, checker } from './lib.mjs';
 const t = checker('navigation'), b = await launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
@@ -60,4 +60,16 @@ await pg.click('#bTocX');
 const shown = [];
 for (const d of [1, 2, 3, 4]) { await pg.keyboard.press(String(d)); await pg.waitForTimeout(80); if (d === 1) await pg.click('#bRead'); await pg.waitForTimeout(250); shown.push(await pg.evaluate(() => [...document.querySelectorAll('#outline section')].filter(s => s.offsetParent).length)); }
 t.ok(shown[2] > shown[1] && shown[3] > shown[2] && shown[3] === toc.all, `outline grows with depth (${shown.join(', ')} sections)`);
+
+// A narrow window, such as a preview pane: the header wraps to two rows once the breadcrumb is filled in.
+// That must not happen inside the size observer, or the browser raises an error event that hosts display.
+for (const [w, h] of [[700, 700], [640, 760]]) {
+  const narrow = await b.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce' }); t.watch(narrow, `${w}px`);
+  await narrow.addInitScript(() => { window.__errors = []; addEventListener('error', e => window.__errors.push(e.message || 'no message'), true); });
+  await narrow.goto(pageUrl()); await narrow.waitForTimeout(800);
+  await narrow.evaluate(() => { location.hash = '#attention'; }); await narrow.waitForTimeout(700);
+  const raised = await narrow.evaluate(() => window.__errors), crumb = await narrow.evaluate(() => [...document.querySelectorAll('#crumbs button')].pop()?.textContent || '');
+  t.ok(raised.length === 0 && /Attend/.test(crumb), `a ${w}px-wide window opens and navigates without raising an error event` + (raised.length ? ': ' + raised[0] : ''));
+  await narrow.close();
+}
 await b.close(); t.done();
