@@ -255,12 +255,14 @@ cards:
               math:
                 t: Multi-head latent attention
                 k:
-                  - c_t=W^{DKV}h_t\in\mathbb{R}^{d_c},\qquad k_t=W^{UK}c_t,\qquad v_t=W^{UV}c_t
+                  - c_t=W^{DKV}h_t\in\mathbb{R}^{d_c},\qquad k^{C}_t=W^{UK}c_t,\qquad v_t=W^{UV}c_t
                 dl:
                   - - $h_t$
                     - the token’s state, of width d
                   - - $c_t$
                     - the cached latent, far smaller than heads × head width
+                  - - $k^{C}_t$
+                    - the content part of each key. The position part is computed from $h_t$ and cached beside the latent
                   - - $W^{UK},\,W^{UV}$
                     - up-projections, which can be merged into neighboring matrices when serving
               nums:
@@ -720,6 +722,8 @@ cards:
                 dl:
                   - - $S_t$
                     - "the state: one matrix, the same size at any context length"
+                  - - $k_t$
+                    - the key, scaled to unit length, as is the query
                   - - $\alpha_t$
                     - a decay gate between 0 and 1
                   - - $\beta_t$
