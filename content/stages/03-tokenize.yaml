@@ -95,10 +95,10 @@ cards:
           Merges are earned by frequency, so the vocabulary is a fossil record of the training mix. Strings common in the corpus get compact single tokens. Everything else is spelled out in fragments.
 
           An English-heavy corpus yields a vocabulary full of English words. A sentence in Hindi, Burmese or Amharic may then need several times as many tokens to say the same thing, which makes it slower, costlier and harder for the model to handle.
+
+          Newer vocabularies, built from more of the world’s text, have narrowed the gap for some languages far more than for others.
         side:
-          note:
-            - Try this
-            - Paste a sentence in English and its translation into another language into any public tokenizer demo, and compare the token counts.
+          fig: tokcount
       - id: bpe-code
         kind: tech
         tag: Code

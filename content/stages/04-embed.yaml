@@ -103,19 +103,7 @@ cards:
         sources:
           - su2021
         side:
-          ex:
-            - Why only distance matters
-            - |-
-              Pair A turns 1 radian per token.
-              Pair B turns 0.001 radian per token.
-
-              Positions 5 and 9:
-                A differs by 4 × 1     = 4
-                B differs by 4 × 0.001 = 0.004
-
-              Move both 100 tokens later,
-              to 105 and 109:
-                the same two numbers
+          fig: ropedial
         cards:
           - id: rope-freq
             kind: tech
@@ -273,19 +261,7 @@ cards:
         sources:
           - dosovitskiy2020
         side:
-          ex:
-            - Counting the tokens
-            - |-
-              Image:   448 × 448 pixels
-              Patch:   14 × 14 pixels
-
-              448 / 14  = 32 patches per side
-              32 × 32   = 1,024 patch vectors
-
-              Merge each 2 × 2 block:
-              1,024 / 4 = 256 image tokens
-
-              A page of text is about 500 tokens.
+          fig: patchfig
       - id: cross-modal
         kind: detail
         tag: Why it matters

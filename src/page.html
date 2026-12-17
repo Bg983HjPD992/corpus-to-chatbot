@@ -242,6 +242,14 @@ b .term,.plain .term{text-decoration-color:currentColor}
 .live .hint{font-size:.8em;color:var(--ink2);margin:0}
 .live .stat{font:500 .95em/1.3 var(--sans);font-variant-numeric:tabular-nums;margin:0}
 .live .stat span{color:var(--ink2);font-weight:400}
+/* A figure on a technical card has a wide column to itself: drawing on the left, controls on the right. */
+.live.split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:1.3em;align-items:start}
+.live.split>h4,.live.split>.stat,.live.split>.cap{grid-column:1/-1}
+.live .ctl{display:grid;gap:.55em;align-content:start;min-width:0}
+.live .sw{display:inline-block;width:.72em;height:.72em;border-radius:2px;margin-right:.35em;vertical-align:-.02em}
+.live .sw.o{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+#outline .live.split{grid-template-columns:1fr}
+#outline .live.split svg{max-width:440px}
 .bt{position:relative}
 .bt u{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink);border-radius:2px;text-decoration:none}
 .bt i{transition:width .18s linear}

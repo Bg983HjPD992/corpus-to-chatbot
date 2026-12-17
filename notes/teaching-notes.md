@@ -44,3 +44,12 @@ These are on the map now and can be driven live from the front of the room.
 - **Step 6.2, A prediction sharpens as loss falls.** Ask why the loss stops falling above zero.
 - **Step 6.3, One round of learning.** Step through the four phases and ask which weights changed most, and why.
 - **Step 6.4, Gradient descent on two weights.** Set the learning rate to 0.03, then 0.28, then 0.34, and have the room predict each result before pressing Run.
+- **Step 2.3, technical card, 2,000 documents through a filter.** Before showing it, ask what share of the removed documents a 95%-accurate filter gets right. Then raise the share of unwanted documents and ask why the answer changes.
+- **Step 7.4, technical card, Compute over a model’s life.** Ask at what level of use the smaller model’s longer training run has paid for itself, then slide to find it.
+- **Step 9.1, technical card, Is model A’s lead real?** Ask how many questions a test needs before a two-point lead means anything. Then switch to question-by-question comparison.
+- **Step 10.1, Work done for each new token.** Step through once with the cache on and once with it off, and ask why the first token costs the same either way.
+- **Step 11.4, Chance of finishing every step without an error.** Have the room guess the clean-run rate for 95% over 20 steps before moving the slider.
+
+## Exercises taken off the cards
+
+- **Step 3.2, The vocabulary remembers its corpus.** The card used to suggest pasting a sentence and its translation into a public tokenizer demo and comparing the counts. The figure now shows that comparison. The exercise still works as a two-minute activity where an outside connection is available, and `tools/token-counts.mjs` runs it offline for any language in the Universal Declaration of Human Rights.

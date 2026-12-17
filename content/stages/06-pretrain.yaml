@@ -295,12 +295,9 @@ cards:
           nums:
             - - 8,000 steps
               - of warmup for Llama 3’s largest model
-            - - "0.00008"
-              - its peak learning rate
             - - 1.2 million steps
               - of cosine decay that followed
-            - - 15.6 trillion
-              - tokens seen in total
+          fig: lrsched
         cards:
           - id: anneal
             kind: tech

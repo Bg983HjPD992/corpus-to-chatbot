@@ -9,7 +9,7 @@
     "build": "node tools/build.mjs",
     "build:figures": "node tools/build.mjs --figures",
     "check": "node tools/build.mjs --check",
-    "test": "node tests/layout.mjs && node tests/navigation.mjs && node tests/reading-aids.mjs"
+    "test": "node tests/layout.mjs && node tests/navigation.mjs && node tests/reading-aids.mjs && node tests/figures.mjs"
   },
   "engines": {
     "node": ">=18"

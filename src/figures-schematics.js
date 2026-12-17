@@ -52,4 +52,61 @@ FIG.agentfig=el=>fig(el,'The agent loop',600,322,
   line('M140 264V236',1)+head(140,224,'u')+txt(5,288,'Web pages, email, files:','start')+txt(5,312,'text that someone else wrote','start'),
   'A loop: the model reads the goal, writes a tool request, software checks and runs it, and the result is added to what the model reads. Outside text enters with the tool result.',
   'The loop ends when the goal is met or a limit is reached. Whatever a tool returns is read as closely as the operator’s instructions.');
+
+// ---- Figures added in the second December 2026 revision. Same rules: page colors only, text no smaller
+// ---- than 18 units in a 600-unit frame, and every number either on its card or computed here.
+
+// 2.1 A web page before and after extraction.
+FIG.extractfig=el=>{
+  const drop=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="var(--inset)" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${x+w/2}" y="${y+h/2+7}" text-anchor="middle">${t}</text>`;
+  const prose=(x,y,ws)=>ws.map((w,i)=>`<path d="M${x} ${y+i*17}h${w}" stroke="var(--ink)" stroke-width="${i?3:4.5}" stroke-linecap="round"/>`).join('');
+  fig(el,'A web page before and after extraction',600,236,
+    `<rect x="8" y="8" width="264" height="220" rx="9" fill="var(--card)" stroke="var(--ink2)" stroke-width="2"/>`+
+    drop(18,18,244,34,'menus, search')+drop(18,60,58,116,'ads')+
+    `<rect x="84" y="60" width="178" height="76" rx="5" fill="color-mix(in srgb,var(--s1) 22%,var(--card))" stroke="var(--s1)" stroke-width="2.5"/>`+prose(98,78,[150,138,146,96])+
+    drop(84,144,178,32,'cookie banner')+drop(18,184,244,34,'footer, trackers')+
+    line('M282 118H324')+head(336,118,'r')+txt(308,102,'keep')+
+    `<rect x="346" y="40" width="246" height="156" rx="9" fill="var(--card)" stroke="var(--s1)" stroke-width="2.5"/>`+
+    txt(362,72,'language: English','start')+prose(362,96,[212,200,214,190,150]),
+    'Left, a web page drawn as boxes: a menu bar, an advertising column, a cookie banner and a footer surround one block of article text. Right, only the article text remains, tagged with its language.',
+    'Only the article’s paragraphs move on.');
+};
+
+// 4.4 An image cut into patches, merged, and placed in the token sequence. Every grid line is real:
+// 32 patches on a side for a 448-pixel image and 14-pixel patches, then 16 on a side after merging 2 by 2.
+FIG.patchfig=el=>{
+  const hull=(x,y)=>y>=120&&y<=146&&x>=30+(y-120)/26*16&&x<=162-(y-120)/26*16,ship=(x,y)=>hull(x,y)||(x>=84&&x<=114&&y>=96&&y<120)||(x>=96&&x<=102&&y>=78&&y<96);
+  let g='',m='';
+  for(let i=1;i<32;i++)g+=`M${10+i*6} 40v192M10 ${40+i*6}h192`;
+  for(let r=0;r<16;r++)for(let c=0;c<16;c++)m+=`<rect x="${239+c*12}" y="${41+r*12}" width="10" height="10" rx="1.5" fill="color-mix(in srgb,var(--s1) ${ship(c*12+6,r*12+6)?72:20}%,var(--card))"/>`;
+  const tok=(y,h,lines,img)=>`<rect x="468" y="${y}" width="124" height="${h}" rx="6" fill="${img?'color-mix(in srgb,var(--s1) 20%,var(--card))':'var(--card)'}" stroke="${img?'var(--s1)':'var(--ink2)'}" stroke-width="2"/>`+
+    lines.map((t,i)=>`<text x="530" y="${y+h/2+7-(lines.length-1)*12+i*24}" text-anchor="middle" style="fill:var(--ink)">${t}</text>`).join('');
+  fig(el,'One image becomes 256 places in the sequence',600,262,
+    txt(106,28,'448 × 448 pixels')+
+    `<rect x="10" y="40" width="192" height="192" rx="3" fill="color-mix(in srgb,var(--s1) 12%,var(--card))"/>`+
+    `<path d="M40 160H172L156 186H56Z" fill="var(--s1)"/><rect x="94" y="136" width="30" height="24" fill="var(--s1)"/><rect x="106" y="118" width="6" height="18" fill="var(--s1)"/>`+
+    `<path d="${g}" stroke="var(--ink2)" stroke-width=".7" opacity=".55" fill="none"/><rect x="10" y="40" width="192" height="192" rx="3" fill="none" stroke="var(--ink2)" stroke-width="2"/>`+
+    txt(106,256,'1,024 patches')+line('M208 136H222')+head(234,136,'r')+
+    txt(334,28,'merged 2 × 2')+m+txt(334,256,'256 image tokens')+line('M436 136H450')+head(462,136,'r')+
+    txt(530,28,'one sequence')+tok(40,36,['“Describe”'])+tok(82,108,['256 image','tokens'],1)+tok(196,36,['“this ship.”']),
+    'A square image of a ship under a grid of 32 by 32 patches, then a 16 by 16 grid after neighbors are merged, then a column in which 256 image tokens sit between the words of a text prompt.',
+    'Every line is drawn: 32 patches on a side, 16 after merging. For comparison, a page of text is about 500 tokens.');
+};
+
+// 8.2 Supervised fine-tuning reads the whole sequence and counts loss on the reply only.
+FIG.sftmask=el=>{
+  const rows=[['system',['You','brief','senior','staff.'],0,12,'read as context'],['user',['Summarize','the','cable.'],0,60,'no loss counted'],['assistant',['Three','ships','left.','end'],1,126,'loss counted']];
+  let h='';
+  rows.forEach(([role,ws,graded,y,note])=>{
+    let x=10;
+    const chip=(t,k)=>{const w=Math.round(t.length*10.6+22),mark=k==='role'||t==='end';
+      h+=`<rect x="${x}" y="${y}" width="${w}" height="36" rx="6" fill="${k==='role'?'var(--ink2)':k==='g'?'color-mix(in srgb,var(--s2) 24%,var(--card))':'var(--card)'}" stroke="${k==='role'?'var(--ink2)':k==='g'?'var(--s2)':'var(--rule)'}" stroke-width="2"/>`+
+        `<text x="${x+w/2}" y="${y+24}" text-anchor="middle" style="fill:${k==='role'?'var(--card)':'var(--ink)'}${mark?';font-style:italic':''}">${t}</text>`;
+      if(k==='g')h+=`<path d="M${x+w/2} ${y-5}v-10" stroke="var(--s2)" stroke-width="2.5"/><path d="M${x+w/2-6} ${y-13}l6 -9l6 9z" fill="var(--s2)"/>`;
+      x+=w+6};
+    chip(role,'role');ws.forEach(w=>chip(w,graded?'g':'c'));
+    h+=`<text x="590" y="${y+24}" text-anchor="end">${note}</text>`;
+  });
+  el.innerHTML=`<figure class="chart sch"><figcaption>One sequence in, loss counted only on the reply</figcaption>${svg(600,170,h,'Three rows of tokens. The system and user rows are plain and marked as context with no loss counted. The assistant row, including a final end token, is highlighted with an arrow above each token to show that loss is counted there.')}<p class="cap">The whole sequence is read. Only the reply is graded, end token included, which is how the model learns to stop.</p></figure>`;
+};
 })();

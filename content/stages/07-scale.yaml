@@ -81,23 +81,7 @@ cards:
         sources:
           - rajbhandari2019
         side:
-          tbl:
-            h:
-              - Held in memory
-              - For a 70-billion-parameter model
-            r:
-              - - Weights, 16-bit working copy
-                - 140 GB
-              - - Gradients, 16-bit
-                - 140 GB
-              - - Weights, 32-bit master copy
-                - 280 GB
-              - - Optimizer averages, two at 32-bit
-                - 560 GB
-              - - Intermediate results
-                - Grows with batch size
-              - - Total
-                - 1,120 GB and up
+          fig: vramwall
         cards:
           - id: mixed-precision
             kind: tech
@@ -355,13 +339,7 @@ cards:
                     - tokens trained on
                   - - $D_{\text{served}}$
                     - tokens processed in use, prompts and replies together
-              nums:
-                - - 1.4 × 10¹¹
-                  - operations per token served, 70B model
-                - - 1.6 × 10¹⁰
-                  - operations per token served, 8B model
-                - - 1.24 × 10²³
-                  - saved per trillion tokens served on the smaller one
+              fig: lifetime
   - id: weights
     kind: step
     title: Guard the weights
