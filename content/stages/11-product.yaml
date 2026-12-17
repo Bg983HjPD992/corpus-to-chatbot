@@ -242,6 +242,7 @@ cards:
           note:
             - Three questions for any deployment
             - Which actions may the agent take alone? Which need a person’s approval? Which may it never take? The answers belong in the system’s permissions, not in the model’s judgment.
+          fig: chain
       - id: privilege
         kind: detail
         tag: Mechanism

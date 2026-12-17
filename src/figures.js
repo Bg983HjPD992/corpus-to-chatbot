@@ -164,3 +164,53 @@ FIG.layers=el=>{
   el.innerHTML=`<figure class="chart"><figcaption>Defense in depth</figcaption>${L.map(l=>`<div class="nest"><span>${l}</span>`).join('')}<div class="core">Model with trained-in behavior</div>${L.map(()=>'</div>').join('')}
     <p class="cap" style="margin-top:.7em">Each layer is imperfect. Together they catch more.</p></figure>`;
 };
+
+// ---- Charts added in the second December 2026 revision.
+
+// 3.2 Tokens needed for the same sentence in five languages, under an old and a new vocabulary.
+// Text: Article 1 of the Universal Declaration of Human Rights (UN translations, via the Unicode UDHR project).
+// Counts: OpenAI's published vocabularies r50k_base (GPT-2, 2019) and o200k_base (GPT-4o, 2024).
+// tools/token-counts.mjs reproduces every number.
+FIG.tokcount=el=>{
+  const d=[['English',33,33],['Spanish',58,38],['Hindi',296,54],['Amharic',309,206],['Burmese',726,134]],K=404/726;
+  const mult=(v,i)=>i?` (${v/33<9.95?(v/33).toFixed(1):Math.round(v/33)}×)`:'';
+  el.innerHTML=`<figure class="chart"><figcaption>Tokens needed to say the same thing</figcaption>${svg(600,318,
+    `<rect x="96" y="8" width="16" height="16" rx="3" fill="var(--s1)"/><text x="120" y="22" style="fill:var(--ink)">GPT-2 vocabulary, 2019</text>`+
+    `<rect x="344" y="8" width="16" height="16" rx="3" fill="var(--s2)"/><text x="368" y="22" style="fill:var(--ink)">GPT-4o vocabulary, 2024</text>`+
+    `<path d="M96 40V310" stroke="var(--rule)" stroke-width="2"/>`+
+    d.map(([n,a,b],i)=>{const y=52+i*52;return `<text x="86" y="${y+24}" text-anchor="end" style="fill:var(--ink)">${n}</text>`+
+      `<rect x="97" y="${y}" width="${(a*K).toFixed(1)}" height="17" rx="3" fill="var(--s1)"><title>${n}, GPT-2 vocabulary: ${a} tokens</title></rect><text x="${(104+a*K).toFixed(1)}" y="${y+14}">${a}${mult(a,i)}</text>`+
+      `<rect x="97" y="${y+20}" width="${(b*K).toFixed(1)}" height="17" rx="3" fill="var(--s2)"><title>${n}, GPT-4o vocabulary: ${b} tokens</title></rect><text x="${(104+b*K).toFixed(1)}" y="${y+34}">${b}${mult(b,i)}</text>`}).join(''),
+    'Paired bars for five languages. English takes 33 tokens under both vocabularies. Spanish takes 58 and 38, Hindi 296 and 54, Amharic 309 and 206, Burmese 726 and 134.')}
+    <p class="cap">Article 1 of the Universal Declaration of Human Rights in each language, counted with OpenAI’s published vocabularies. Multiples compare with English.</p></figure>`;
+};
+
+// 6.4 Two learning-rate shapes. A schematic: real warmups are under 1% of a run.
+FIG.lrsched=el=>{
+  const X=u=>60+u*520,Y=v=>196-v*150,W=.06,E=.86;
+  const cos=Array.from({length:101},(_,i)=>{const u=i/100,v=u<W?u/W:.5*(1+Math.cos(Math.PI*(u-W)/(1-W)));return(i?'L':'M')+X(u).toFixed(1)+' '+Y(v).toFixed(1)}).join('');
+  el.innerHTML=`<figure class="chart"><figcaption>Two shapes for the learning rate</figcaption>${svg(600,228,
+    `<rect x="${X(E)}" y="30" width="${X(1)-X(E)}" height="166" fill="color-mix(in srgb,var(--ink2) 13%,transparent)"/>`+
+    `<path d="M60 30V196H582" fill="none" stroke="var(--rule)" stroke-width="2"/>`+
+    `<path d="M${X(0)} ${Y(0)}L${X(W)} ${Y(1)}L${X(E)} ${Y(1)}L${X(1)} ${Y(0)}" fill="none" stroke="var(--s2)" stroke-width="3" stroke-dasharray="9 6" stroke-linejoin="round"/>`+
+    `<path d="${cos}" fill="none" stroke="var(--s1)" stroke-width="3.5" stroke-linejoin="round"/>`+
+    `<text x="52" y="52" text-anchor="end">peak</text><text x="52" y="202" text-anchor="end">0</text>`+
+    `<text x="${X(.42)}" y="36" text-anchor="middle" style="fill:var(--ink)">hold, then drop</text><text x="${X(.63)}" y="116" style="fill:var(--ink)">cosine decay</text>`+
+    `<text x="64" y="220">warmup</text><text x="${X(.45)}" y="220" text-anchor="middle">training steps</text><text x="${X(.93)}" y="220" text-anchor="middle">final phase</text>`,
+    'Learning rate against training steps. Both curves climb steeply during a short warmup. One then declines smoothly to zero, labelled cosine decay. The other stays at the peak for most of the run and drops to zero in a shaded final phase.')}
+    <p class="cap">Schematic, not to scale. Warmup is under 1% of a real run, and the final phase can be far shorter than drawn.</p></figure>`;
+};
+
+// 7.1 Memory to train a 70-billion-parameter model at 16 bytes per weight, to scale, beside single chips.
+FIG.vramwall=el=>{
+  const S=.212,B=286,seg=[[140,'working weights','var(--s1)'],[140,'gradients','color-mix(in srgb,var(--s1) 52%,var(--card))'],[280,'master weights','color-mix(in srgb,var(--s2) 52%,var(--card))'],[560,'optimizer averages','var(--s2)']];
+  let y=B,t='';
+  seg.forEach(([gb,name,col])=>{const h=gb*S;y-=h;t+=`<rect x="20" y="${(y+1).toFixed(1)}" width="112" height="${(h-2).toFixed(1)}" rx="3" fill="${col}"><title>${gb} GB: ${name}</title></rect><text x="146" y="${(y+h/2+6).toFixed(1)}" style="fill:var(--ink)"><tspan style="font-weight:600">${gb} GB</tspan> ${name}</text>`});
+  const chip=(x,gb,name)=>`<rect x="${x}" y="${(B-gb*S).toFixed(1)}" width="52" height="${(gb*S).toFixed(1)}" rx="3" fill="var(--ink)"><title>${name}: ${gb} GB</title></rect><text x="${x+26}" y="${(B-gb*S-9).toFixed(1)}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${gb} GB</text><text x="${x+26}" y="${B+24}" text-anchor="middle">${name}</text>`;
+  el.innerHTML=`<figure class="chart"><figcaption>Memory to train a 70-billion-parameter model</figcaption>${svg(600,318,
+    `<path d="M20 ${(y-3).toFixed(1)}V12M132 ${(y-3).toFixed(1)}V12" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="6 5"/><text x="146" y="32">+ working memory</text>`+t+
+    `<path d="M10 ${B}H590" stroke="var(--rule)" stroke-width="2"/><text x="20" y="${B+24}" style="fill:var(--ink)">1,120 GB before any text is read</text>`+
+    chip(440,80,'H100')+chip(516,180,'B200'),
+    'A stacked bar 1,120 gigabytes tall: 140 for working weights, 140 for gradients, 280 for master weights and 560 for optimizer averages, with working memory open-ended above. Beside it, at the same scale, two single chips of 80 and 180 gigabytes.')}
+    <p class="cap">Drawn to scale. Half the total is the optimizer’s two running averages. The chips are NVIDIA’s H100 and B200.</p></figure>`;
+};

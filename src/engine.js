@@ -14,7 +14,7 @@ const TRACKS=[['Brief','The whole pipeline on one screen'],['Overview','One leve
 const TMAX=[0,1,4,5];
 let track=2;
 const vis=n=>!(n.x&&track<3);
-const LIVEF=new Set(['bpe','attn','params','surface','temp','drift','blame','sharpen']); // figures the reader can operate
+const LIVEF=new Set(['bpe','attn','params','surface','temp','drift','blame','sharpen','kvstep','ropedial','lorafig','chain','minhashfig','baserate','lifetime','leadfig','quantgrid']); // figures the reader can operate
 // Outside links open in a new tab. The no-links edition prints them as plain text instead.
 const lk=h=>NOLINKS?h.replace(/<a\b[^>]*href="[^"]*"[^>]*>([\s\S]*?)<\/a>/g,'<b class="nl">$1</b>'):h.replace(/<a href="http/g,'<a target="_blank" rel="noopener" href="http');
 

@@ -1,4 +1,5 @@
 # Rebuilds the map and republishes it to GitHub Pages on every push to main.
+# Pushes to other branches are built and checked too, but never published.
 #
 # build   validates content/ and writes the two pages. If the content is broken (a YAML slip,
 #         a formula that will not parse, a link to a card that does not exist) this job fails,
@@ -11,8 +12,7 @@
 name: Build and publish
 
 on:
-  push:
-    branches: [main]
+  push:            # every branch is built and checked; only main is published (see the deploy job)
   pull_request:
   workflow_dispatch:
 

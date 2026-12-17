@@ -68,23 +68,10 @@ cards:
 
       Quality beats quantity. A few thousand excellent examples shift behavior more than a million mediocre ones, because the model already knows the language. It is learning what is wanted.
     side:
-      ex:
-        - One training pair
-        - |-
-          # Prompt
-          Summarize the attached cable in
-          three bullets for a principal who
-          has two minutes.
-
-          # Ideal response
-          - [bullet written by an expert]
-          - [bullet]
-          - [bullet]
-
-          Loss is counted on the response only.
       plain:
         - On-the-job training by example. A new graduate who already knows the language and the field is handed a binder of model memos.
         - The graduate can ask why. The model shifts toward whatever the examples share, flaws included.
+      fig: sftmask
     cards:
       - id: forgetting
         kind: detail
@@ -286,19 +273,7 @@ cards:
         sources:
           - hu2021
         side:
-          ex:
-            - LoRA arithmetic
-            - |-
-              Original table W:  4,096 × 4,096
-                 = 16,777,216 weights, frozen
-
-              Add  B:  4,096 × 8  =  32,768
-                   A:  8 × 4,096  =  32,768
-                                     65,536 trained
-
-              Table in use  =  W + B × A
-
-              65,536 / 16,777,216  =  0.39%
+          fig: lorafig
   - id: reasoning
     kind: step
     title: Train reasoning and tool use

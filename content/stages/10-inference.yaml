@@ -68,6 +68,7 @@ cards:
           note:
             - What you can see
             - The pause before the first word is the model reading the prompt. The steady stream after it is the cache at work.
+          fig: kvstep
   - id: sampling
     kind: step
     title: Choose the next token
@@ -305,7 +306,7 @@ cards:
             tag: Math
             title: Rounding, exactly
             body: |-
-              Quantization replaces each weight with the nearest point on a fixed grid. At 4 bits the grid has 16 points, at 8 bits 256.
+              Quantization replaces each weight with the nearest point on a fixed grid. Four bits allow 16 values and 8 bits allow 256. The symmetric grid shown here uses 15 of the 16, from −7 to +7 steps.
 
               The grid must span the largest weight in its group, so one large value stretches it for all the others. A single outlier ten times the rest makes every step ten times coarser.
 
@@ -322,22 +323,10 @@ cards:
                   - - $w$
                     - an original weight; $\hat w$ is what the model uses in its place
                   - - $q$
-                    - the stored integer, one of $2^b$ levels
+                    - the stored integer, from $-(2^{b-1}-1)$ to $2^{b-1}-1$
                   - - $s$
                     - the step between levels, set by the largest weight in the group
-              tbl:
-                h:
-                  - Largest weight in the group
-                  - Step $s$ at 4 bits
-                  - Worst rounding error
-                r:
-                  - - "0.5"
-                    - "0.071"
-                    - "0.036"
-                  - - 5.0 (one outlier)
-                    - "0.71"
-                    - "0.36"
-              cap: Most weights in a layer are small. In the second row nearly all of them round to zero.
+              fig: quantgrid
   - id: serve
     kind: step
     title: Serve many users

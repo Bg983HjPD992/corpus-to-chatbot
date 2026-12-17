@@ -133,31 +133,11 @@ cards:
                   - \mathrm{SE}=\sqrt{\frac{p\,(1-p)}{n}}
                   - \mathrm{SE}_{\text{paired}}=\frac{\operatorname{sd}(d_1,\dots,d_n)}{\sqrt{n}}
                 dl:
-                  - - $p$
-                    - the measured accuracy
-                  - - $n$
-                    - the number of questions
+                  - - $p,\ n$
+                    - the measured accuracy and the number of questions
                   - - $d_i$
                     - on question $i$, model A’s score minus model B’s
-              tbl:
-                h:
-                  - Questions
-                  - Standard error
-                  - 95% interval
-                r:
-                  - - "100"
-                    - 4.0 points
-                    - ± 7.8
-                  - - "500"
-                    - 1.8 points
-                    - ± 3.5
-                  - - 2,000
-                    - 0.9 points
-                    - ± 1.8
-                  - - 10,000
-                    - 0.4 points
-                    - ± 0.8
-              cap: For a model scoring 80%.
+              fig: leadfig
   - id: graders
     kind: step
     title: Judge open-ended work

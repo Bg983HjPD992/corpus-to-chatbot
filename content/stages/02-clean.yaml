@@ -33,6 +33,7 @@ cards:
         - Convert PDFs and scans to text
         - Normalize characters and spacing
         - Label the language
+      fig: extractfig
     cards: []
   - id: dedupe
     kind: step
@@ -129,34 +130,23 @@ cards:
 
               Hash every word run and keep only the smallest value. Two documents get the same smallest value exactly when the smallest hash in their union lies in their overlap, which happens with probability $J$. Each hash function is one coin toss weighted by the similarity, and one hundred of them estimate $J$ with a standard error of at most 0.05.
 
-              Banding then turns a gentle slope into a cliff, as the table shows. Near-copies are almost always caught, and unrelated pages are almost never compared.
+              Banding then turns a gentle slope into a cliff, as the figure shows. Near-copies are almost always caught, and unrelated pages are almost never compared.
             sources:
               - broder1997
             side:
               math:
-                t: Similarity, and the trick that estimates it
+                t: The trick that estimates similarity
                 k:
-                  - J(A,B)=\frac{|A\cap B|}{|A\cup B|}
                   - \Pr\big[\min h(A)=\min h(B)\big]=J(A,B)
                   - \Pr[\text{compared}]=1-\big(1-J^{\,r}\big)^{b}
                 dl:
                   - - $A,B$
                     - the sets of word runs in two documents
                   - - $h$
-                    - a random hash function; one hundred of them give one hundred independent trials
+                    - a random hash function. Each one is an independent trial
                   - - $b,r$
                     - the signature is cut into $b$ bands of $r$ values, and a pair is compared if any band matches exactly
-              tbl:
-                h:
-                  - True similarity $J$
-                  - Chance the pair is compared, with $b=20$ and $r=5$
-                r:
-                  - - "0.3"
-                    - 4.7%
-                  - - "0.5"
-                    - 47%
-                  - - "0.7"
-                    - 97.5%
+              fig: minhashfig
   - id: filter
     kind: step
     title: Filter for quality and safety
@@ -273,22 +263,7 @@ cards:
                 - "recall: share of the unwanted that the classifier catches"
               - - $f$
                 - "false-positive rate: share of acceptable documents it flags"
-          tbl:
-            h:
-              - False-positive rate $f$
-              - Precision
-              - Good documents removed, per 10 billion
-            r:
-              - - 2%
-                - 32%
-                - 198 million
-              - - 0.5%
-                - 66%
-                - 50 million
-              - - 0.1%
-                - 91%
-                - 10 million
-          cap: Illustrative rates with $\pi=1\%$ and $r=95\%$. They are not measurements of any real filter.
+          fig: baserate
   - id: split
     kind: step
     title: Hold some back

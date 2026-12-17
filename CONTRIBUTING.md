@@ -127,9 +127,16 @@ the work to `sources.yaml` if it belongs in the reading lists.
 **A figure.** Add a function to one of the `src/figures*.js` files:
 `FIG.myname = el => { el.innerHTML = ... }`, and point a card at it with `fig: myname`. Use
 the existing figures as patterns. Draw with the page's colour variables so both themes work,
-keep text at 20 units or larger in a 600-unit-wide drawing, and give an operable figure real
+keep text at 18 units or larger in a 600-unit-wide drawing, and give an operable figure real
 buttons and sliders so it works from the keyboard. If readers can operate it, add its name to
 `LIVEF` in `src/engine.js` so its card is badged Interactive.
+
+Three habits keep figures honest. Start an operable figure at the numbers printed on its
+card, so the two can be compared. Compute what it shows instead of typing results in, and say
+so on the figure when a value is illustrative. Then add a check to `tests/figures.mjs` that
+drives the figure and compares its readout with the card. A figure on a technical card has a
+wide column: give its outer element the classes `live split`, put the controls in a
+`<div class="ctl">`, and draw in a frame 400 units wide.
 
 **A stage.** Add a file in `content/stages/` and list its id under a phase in
 `overview.yaml`. Stages and steps are numbered automatically from that order. A sixth phase

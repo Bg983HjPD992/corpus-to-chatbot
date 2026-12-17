@@ -46,8 +46,9 @@ equations, code and paper citations.
 
 Under those 11 stages sit 56 steps, about 100 detail cards and 32 technical cards, plus a
 history timeline, a list of people and papers, a glossary of 94 terms and two source lists.
-Eight cards carry figures you can operate, among them gradient descent on a loss surface,
-backpropagation through a six-neuron network, and temperature sampling.
+Seventeen cards carry figures you can operate, among them gradient descent on a loss surface,
+backpropagation through a six-neuron network, a content filter's base rates, and the error
+bars on a benchmark lead. Each one runs the arithmetic its card states.
 
 ## Change it
 
