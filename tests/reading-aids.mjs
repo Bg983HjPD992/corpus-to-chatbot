@@ -6,14 +6,16 @@ const go = async (pg, id) => { await pg.evaluate(id => { location.hash = '#' + i
 const pg = await open('index.html');
 const popHidden = () => pg.evaluate(() => document.querySelector('#pop').hidden);
 const card = id => pg.locator(`.node[data-id="${id}"]`);
+// poll for a condition instead of sleeping a fixed time, so a slow machine does not fail the test
+const until = async (fn, ms = 25000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await pg.waitForTimeout(200); } return false; };
 
 // ---- pop-ups
 await go(pg, 'descent');
 const term = card('descent').locator('.body .term').first();
 await term.hover(); await pg.waitForTimeout(200);
 t.ok(!(await popHidden()) && (await pg.locator('#pop span').textContent()).length > 20, 'hovering a dotted term shows its definition');
-await pg.mouse.move(700, 820); await pg.waitForTimeout(500);
-t.ok(await popHidden(), 'the pop-up closes when the pointer leaves');
+await pg.mouse.move(700, 820);
+t.ok(await until(popHidden, 5000), 'the pop-up closes when the pointer leaves');
 await term.click(); await pg.waitForTimeout(150); await pg.mouse.move(700, 820); await pg.waitForTimeout(500);
 t.ok(!(await popHidden()), 'a click pins the pop-up');
 await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
@@ -31,8 +33,8 @@ const W = card('descent').locator('.live'), cap = () => W.locator('[data-c]').te
 const run = async (rate, steps) => { await W.locator('[data-r]').click(); await W.locator('[data-lr]').fill(String(rate)); for (let i = 0; i < steps; i++) await W.locator('[data-s]').click(); return cap(); };
 t.ok(/went up|Thrown out/.test(await run(0.34, 4)), 'descent: a rate that is too high sends the loss up');
 t.ok(/Crawling/.test(await run(0.03, 25)), 'descent: a rate that is too low crawls');
-await W.locator('[data-r]').click(); await W.locator('[data-lr]').fill('0.28'); await W.locator('[data-run]').click(); await pg.waitForTimeout(4500);
-t.ok(/At the bottom/.test(await cap()), 'descent: a well-chosen rate reaches the bottom');
+await W.locator('[data-r]').click(); await W.locator('[data-lr]').fill('0.28'); await W.locator('[data-run]').click();
+t.ok(await until(async () => /At the bottom/.test(await cap())), 'descent: a well-chosen rate reaches the bottom');
 
 // ---- 6.3 backpropagation
 await go(pg, 'backprop');
@@ -42,16 +44,21 @@ t.ok(await lossOf() < l0 / 10, `backpropagation: six rounds cut the loss (${l0} 
 
 // ---- 6.2 loss
 await go(pg, 'loss');
-const S = card('loss').locator('.live'); await S.locator('[data-run]').click(); await pg.waitForTimeout(4300);
-const st = await S.locator('[data-st]').textContent(), [L, floor] = [st.match(/loss ([\d.]+)/)[1], st.match(/floor ([\d.]+)/)[1]].map(Number);
+const S = card('loss').locator('.live'); await S.locator('[data-run]').click();
+const lossNow = async () => { const st = await S.locator('[data-st]').textContent(); return [st.match(/Step (\d+)/)[1], st.match(/loss ([\d.]+)/)[1], st.match(/floor ([\d.]+)/)[1]].map(Number); };
+await until(async () => (await lossNow())[0] >= 40);
+const [, L, floor] = await lossNow();
 t.ok(L - floor < 0.03 && L >= floor - 0.005, `loss: forty steps bring the loss to its floor (${L} against ${floor})`);
 
 // ---- 4.1 embeddings
 await go(pg, 'matrix');
-const D = card('matrix').locator('.live'); await D.locator('[data-run]').click(); await pg.waitForTimeout(5500);
-t.ok(/separated/.test(await D.locator('[data-c]').textContent()), 'embeddings: training separates the three groups');
-await D.locator('[data-r]').click(); await D.locator('[data-run]').click(); await pg.waitForTimeout(7000);
-t.ok(/separated/.test(await D.locator('[data-c]').textContent()), 'embeddings: a scrambled start also separates');
+const D = card('matrix').locator('.live'), sorted = async () => /separated/.test(await D.locator('[data-c]').textContent());
+await D.locator('[data-run]').click();
+t.ok(await until(sorted), 'embeddings: training separates the three groups');
+await D.locator('[data-r]').click();
+t.ok(!(await sorted()), 'embeddings: Scramble resets the figure');
+await D.locator('[data-run]').click();
+t.ok(await until(sorted), 'embeddings: a scrambled start also separates');
 
 // ---- links
 await go(pg, 'sources');

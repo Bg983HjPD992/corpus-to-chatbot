@@ -10,12 +10,12 @@ at the top, enough depth underneath that a machine-learning researcher can keep 
 
 ## Open it
 
-- **`docs/index.html`** is the map. Download it and open it in any current browser. It needs
-  no server and makes no network requests.
-- **`docs/no-links.html`** is the same map with every outside link turned into plain text,
-  for closed networks.
+- **[The map](https://bg983hjpd992.github.io/corpus-to-chatbot/)**, live.
+- **[The no-links edition](https://bg983hjpd992.github.io/corpus-to-chatbot/no-links.html)**:
+  the same map with every outside link turned into plain text, for closed networks.
 
-To put a live copy on the web, turn on GitHub Pages for the `docs` folder of the default branch.
+Each edition is one self-contained file that needs no server and makes no network requests.
+To keep a copy that works offline, open either link and save the page from your browser.
 
 ## Find your way around
 
@@ -56,8 +56,12 @@ edit the file and open a pull request. To see your change:
 
 ```
 npm install
-npm run build        # writes docs/index.html and docs/no-links.html
+npm run build        # writes site/index.html and site/no-links.html
 ```
+
+You do not have to build anything to contribute. Every push to `main` is rebuilt and
+republished by GitHub Actions within a few minutes. If an edit breaks the content, the build
+fails and the last good version stays live.
 
 `npm run check` validates the content without building. `npm test` opens every card in a
 browser and fails if any text no longer fits (run `npx playwright install chromium` once
@@ -71,7 +75,7 @@ issue and say what source shows it.
 
 The text, figures and code were drafted with Anthropic's Claude Fable 5.2 and critiqued and 
 edited by Google's Gemini Carbon under the maintainer's direction, in December 2026. Numbers 
-\and findings were checked against the cited sources at that time, and a card that quotes a 
+and findings were checked against the cited sources at that time, and a card that quotes a 
 source links to it. The field moves fast: the cards on current models, chips and export rules 
 describe December 2026 and will age.
 
@@ -83,6 +87,11 @@ not included here. Each card links to his
 in words what its diagram shows. [figures/README.md](figures/README.md) explains how to build
 a private copy that embeds them if you have the right to use them. His diagrams of LLMs are 
 fantastic and you should subscribe to his work. 
+
+## Publish your own copy
+
+Fork the repository, then in the fork's Settings open Pages and set the source to
+"GitHub Actions". The included workflow builds and publishes the map on every push to `main`.
 
 ## License
 

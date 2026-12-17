@@ -26,7 +26,7 @@ const keyOf = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function load(dir) {
-  const read = f => yaml.load(fs.readFileSync(path.join(dir, f), 'utf8'));
+  const read = f => yaml.load(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: 'content/' + f }); // errors name the file and line
   const refCard = (c, extra) => ({ id: c.id, kind: 'ref', t: c.title, s: c.summary, o: c.side || {}, ...extra });
 
   // ---- phases and stages

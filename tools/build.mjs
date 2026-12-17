@@ -1,7 +1,7 @@
 // Builds the map as one self-contained HTML file. Fonts, styles, formulas and scripts are all inlined,
 // so the result opens from a file, a web server or a closed network, with no requests to anywhere.
 //
-//   node tools/build.mjs             public editions  -> docs/index.html, docs/no-links.html
+//   node tools/build.mjs             public editions  -> site/index.html, site/no-links.html
 //   node tools/build.mjs --figures   also embeds the optional third-party figures from figures/
 //                                    and writes to private/ (git-ignored) so they are never committed
 //   node tools/build.mjs --check     validates the content and stops (no browser or output needed)
@@ -52,7 +52,7 @@ if (args.has('--figures')) {
 const head = fs.readFileSync(at('src', 'page.html'), 'utf8').replace('/*FONTS*/', () => fontCss).replace('/*KATEX*/', () => katexCss);
 const js = imgJs + dataJs + ['figures.js', 'figures-schematics.js', 'figures-live.js', 'engine.js'].map(f => fs.readFileSync(at('src', f), 'utf8') + '\n').join('');
 if (js.includes('</script')) throw Error('a script-closing tag inside the page script would break the page');
-const outDir = at(args.has('--figures') ? 'private' : 'docs');
+const outDir = at(args.has('--figures') ? 'private' : 'site');
 fs.mkdirSync(outDir, { recursive: true });
 for (const [name, noLinks] of [['index.html', false], ['no-links.html', true]]) {
   let j = js;

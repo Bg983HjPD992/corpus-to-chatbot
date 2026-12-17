@@ -1,0 +1,66 @@
+# Rebuilds the map and republishes it to GitHub Pages on every push to main.
+#
+# build   validates content/ and writes the two pages. If the content is broken (a YAML slip,
+#         a formula that will not parse, a link to a card that does not exist) this job fails,
+#         nothing is published, and the last good version stays live.
+# deploy  publishes what build produced. Pushes to main only, never pull requests.
+# check   opens every card in a browser and fails if any text no longer fits, or if navigation,
+#         pop-ups or the operable figures break. It does not hold up publishing; it tells you.
+#
+# One-time setup in a fork: Settings > Pages > Source: "GitHub Actions".
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm test

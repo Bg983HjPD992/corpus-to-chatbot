@@ -16,7 +16,7 @@ You need Node 18 or later.
 ```
 npm install
 npm run check     # validates content/ and stops; no browser needed
-npm run build     # writes docs/index.html and docs/no-links.html
+npm run build     # writes site/index.html and site/no-links.html
 npx playwright install chromium   # once, for the tests
 npm test
 ```
@@ -39,8 +39,9 @@ src/                  the page itself
 tools/                the build: load.mjs reads content/, prep.mjs renders math and marks
                       terms, build.mjs writes the single-file pages
 tests/                browser tests
-docs/                 the built pages (what GitHub Pages serves)
 notes/                teaching notes
+.github/workflows/    rebuilds and republishes the map on every push to main
+site/                 the built pages; created by the build, not kept in git
 ```
 
 ## How a card is written
@@ -134,8 +135,21 @@ buttons and sliders so it works from the keyboard. If readers can operate it, ad
 `overview.yaml`. Stages and steps are numbered automatically from that order. A sixth phase
 would also need the overview's layout in `src/engine.js` redrawn.
 
+## Editing on GitHub
+
+You can change the text without installing anything: open a file in `content/`, use GitHub's
+edit button, and commit. GitHub Actions then does three things, visible under the Actions tab:
+
+- **build** validates the content and builds the pages. A YAML slip, a formula that does not
+  parse or a reference to a card that does not exist fails here, with a message naming the
+  card. Nothing is published and the last good version stays live.
+- **deploy** publishes the result, usually within a few minutes.
+- **check** opens every card in a browser. If your text no longer fits its card it fails and
+  names the card and how much to cut. It does not hold up publishing, so fix it in a
+  follow-up edit.
+
 ## Pull requests
 
-- Run `npm run check`, and `npm test` if you changed any card text or figure.
-- Rebuild `docs/` only if you are asked to; built files conflict easily.
-- Never commit the third-party diagrams or anything from `private/`.
+- The same build and check run on every pull request.
+- If you work locally, run `npm run check`, and `npm test` if you changed any card text or figure.
+- Never commit the third-party diagrams, or anything from `site/` or `private/`.

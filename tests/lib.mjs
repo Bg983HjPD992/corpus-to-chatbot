@@ -1,4 +1,5 @@
-// Shared helpers for the browser tests. They drive the built page in docs/ with Playwright.
+// Shared helpers for the browser tests. They drive the built page in site/ with Playwright.
+//   npm run build                       first, so there is a page to test
 //   npx playwright install chromium     once, to get a browser
 //   npm test
 // Environment switches: PW_CHANNEL=chrome uses an installed Chrome; PW_NO_SANDBOX=1 for containers;
@@ -8,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const pageUrl = (file = 'index.html') => pathToFileURL(path.join(root, process.env.MAP_DIR || 'docs', file)).href;
+export const pageUrl = (file = 'index.html') => pathToFileURL(path.join(root, process.env.MAP_DIR || 'site', file)).href;
 export const launch = () => chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: process.env.PW_NO_SANDBOX ? ['--no-sandbox'] : [] });
 
 export function checker(name) {

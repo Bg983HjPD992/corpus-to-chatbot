@@ -1,4 +1,6 @@
 node_modules/
+# The built pages. GitHub Actions builds and publishes them; they are not kept in git.
+site/
 # Builds that embed third-party figures are for private use and must not be committed.
 private/
 figures/*
