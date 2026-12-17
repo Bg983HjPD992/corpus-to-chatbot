@@ -20,7 +20,11 @@ export function checker(name) {
     ok(cond, msg) { console.log((cond ? '  ok    ' : '  FAIL  ') + msg); if (!cond) fails.push(msg); },
     done() {
       this.ok(errors.length === 0, errors.length ? 'script errors: ' + errors.join(' | ') : 'no script errors');
-      if (fails.length) { console.error(`\n${fails.length} check(s) failed in ${name}`); process.exit(1); }
+      if (fails.length) {
+        // On GitHub, repeat each failure as an annotation so it shows on the run's summary page, not only in the log.
+        if (process.env.GITHUB_ACTIONS) for (const f of fails) console.log(`::error title=${name}::${f.replace(/%/g, '%25').replace(/\r?\n\s*/g, '%0A')}`);
+        console.error(`\n${fails.length} check(s) failed in ${name}`); process.exit(1);
+      }
     }
   };
 }

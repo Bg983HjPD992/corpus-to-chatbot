@@ -1,5 +1,5 @@
-// Opens every card at Technical depth and checks that nothing is cut off: text column, side column,
-// title, summary line, code listings and formulas. Run it after any change to a card's text.
+// Opens every card at Technical depth and checks that nothing is cut off or overprinted: text column,
+// side column, the strip kept clear for tiles, title, summary line, code listings and formulas. Run it after any change to a card's text.
 //   node tests/layout.mjs            every card, both editions
 //   node tests/layout.mjs loss rag   only these card ids
 import { launch, pageUrl, checker } from './lib.mjs';
@@ -20,6 +20,10 @@ for (const file of ['index.html', 'no-links.html']) {
       const cols = el.querySelector(':scope>.interior>.cols'), body = cols.querySelector('.body'), as = cols.querySelector('.aside'), h2 = el.querySelector('.hd h2'), sum = el.querySelector('.interior>.sum'), po = el.querySelector('.poster');
       const sc = el.getBoundingClientRect().width / 1600, over = (a, b) => `${a - b}px too tall`;
       if (body.scrollHeight > cols.clientHeight + 1) out.push('text column ' + over(body.scrollHeight, cols.clientHeight));
+      // Where tiles sit under the text, the column keeps a strip clear for them with bottom padding. Text that runs
+      // into that strip prints over the tile hint without making the column any taller, so measure it directly.
+      const last = body.lastElementChild, keep = parseFloat(getComputedStyle(body).paddingBottom) || 0;
+      if (last && keep) { const into = Math.round((last.getBoundingClientRect().bottom - cols.getBoundingClientRect().top) / sc - (cols.clientHeight - keep)); if (into > 0) out.push(`text runs ${into}px into the tiles below it`); }
       if (as && as.scrollHeight > cols.clientHeight + 1) out.push('side column ' + over(as.scrollHeight, cols.clientHeight));
       if (as && as.scrollWidth > as.clientWidth + 1) out.push('side column too wide');
       if (h2.scrollWidth > 1476) out.push('title too wide');

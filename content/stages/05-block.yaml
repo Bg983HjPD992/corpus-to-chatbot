@@ -691,7 +691,7 @@ cards:
 
           Every fourth block still attends, but sparsely: to selected chunks of the past, not all of it.
 
-          The motive is cost at a million tokens of context. In spirit it is a partial return to the running summary that attention displaced in 2017, now used alongside attention. Qwen4 also uses a mixture of experts.
+          The motive is cost at a million tokens of context. It is a partial return to the running summary that attention displaced in 2017. Qwen4 also uses a mixture of experts.
         sources:
           - raschka2026
         side:
